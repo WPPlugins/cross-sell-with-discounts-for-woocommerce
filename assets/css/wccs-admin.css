@@ -32,3 +32,96 @@
 .wccs-hidden {
 	display: none;
 }
+
+/* ============================================================
+   SmartPixels — geteiltes Admin-Design-System (.wccs-*)
+   EINMAL hier definiert, von Free UND Pro genutzt (keine
+   Dopplung). Alles unter .wccs-admin gescoped, damit nichts
+   ins übrige wp-admin leakt. Pro ergänzt in seiner eigenen CSS
+   nur Extras (Live-Vorschau, Platzhalter-Chips, Referenz).
+   ============================================================ */
+.wccs-admin{--w-ink:#1e1e1e;--w-muted:#646970;--w-line:#e0e2e7;--w-line2:#c3c4c7;
+	--w-accent:#2271b1;--w-ok:#00a32a;--w-card:#fff;--w-field:#fff;--w-chip:#f0f0f1;
+	--w-radius:8px;--w-shadow:0 1px 2px rgba(0,0,0,.04),0 1px 3px rgba(0,0,0,.06);
+	color:var(--w-ink);max-width:1290px;}
+
+.wccs-admin *{box-sizing:border-box;}
+.wccs-pagehead h2{font-size:20px;font-weight:600;margin:0 0 4px;}
+.wccs-sub{color:var(--w-muted);max-width:72ch;margin:0 0 18px;}
+
+/* Karten */
+.wccs-card{background:var(--w-card);border:1px solid var(--w-line);border-radius:var(--w-radius);
+	box-shadow:var(--w-shadow);margin-bottom:20px;overflow:hidden;}
+.wccs-card-head{display:flex;align-items:center;gap:14px;padding:16px 20px;
+	border-bottom:1px solid var(--w-line);background:linear-gradient(0deg,#fbfbfc,#fff);}
+.wccs-card-ic{width:36px;height:36px;flex:0 0 auto;border-radius:9px;display:grid;place-items:center;
+	background:#eef4fb;color:var(--w-accent);font-size:18px;font-style:normal;}
+.wccs-card-title{flex:1 1 auto;min-width:0;}
+.wccs-card-title h3{font-size:15px;margin:0;font-weight:600;}
+.wccs-card-title p{margin:2px 0 0;color:var(--w-muted);font-size:12.5px;}
+.wccs-card-body{padding:6px 20px 18px;}
+.wccs-card.is-off .wccs-card-body{display:none;}
+
+/* Toggle-Switch */
+.wccs-switch{position:relative;display:inline-flex;align-items:center;gap:9px;cursor:pointer;
+	user-select:none;font-size:12.5px;color:var(--w-muted);}
+/* Mehrere Optionen als gestapelte Switches (z. B. „Wo anzeigen") */
+.wccs-opts{display:flex;flex-direction:column;gap:11px;}
+.wccs-switch input{position:absolute;opacity:0;width:0;height:0;}
+.wccs-track{width:40px;height:22px;border-radius:22px;background:var(--w-line2);transition:.18s;flex:0 0 auto;}
+.wccs-track::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;
+	background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:.18s;}
+.wccs-switch input:checked + .wccs-track{background:var(--w-ok);}
+.wccs-switch input:checked + .wccs-track::after{transform:translateX(18px);}
+.wccs-switch input:focus-visible + .wccs-track{box-shadow:0 0 0 2px rgba(34,113,177,.5);}
+.wccs-switch input:disabled + .wccs-track{opacity:.4;}
+.wccs-switch:has(input:disabled){opacity:.55;cursor:not-allowed;}
+
+/* Feldzeile: responsives Grid Label | Control */
+.wccs-field{display:grid;grid-template-columns:180px minmax(0,1fr);gap:6px 20px;
+	padding:14px 0;border-top:1px solid var(--w-line);}
+.wccs-field:first-child{border-top:0;}
+.wccs-flabel{font-weight:600;font-size:13px;padding-top:8px;}
+.wccs-flabel code{font-size:12px;}
+.wccs-flabel .wccs-hint{display:block;font-weight:400;color:var(--w-muted);font-size:12px;margin-top:2px;}
+.wccs-fctrl{min-width:0;}
+.wccs-fctrl.inline{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;}
+.wccs-desc{color:var(--w-muted);font-size:12.5px;margin:6px 0 0;max-width:560px;}
+.wccs-desc code{font-size:11.5px;}
+/* Beschreibung ÜBER dem Eingabefeld, nie breiter als das Feld */
+.wccs-desc-top{margin:0 0 6px;}
+
+/* Controls */
+.wccs-admin select,
+.wccs-admin input[type=text],
+.wccs-admin textarea{font:inherit;color:var(--w-ink);background:var(--w-field);
+	border:1px solid var(--w-line2);border-radius:6px;height:36px;padding:0 10px;margin:0;
+	transition:border-color .15s,box-shadow .15s;max-width:100%;line-height:34px;}
+.wccs-admin textarea{height:auto;padding:9px 11px;line-height:1.5;resize:vertical;width:100%;}
+.wccs-admin select{padding-right:30px;appearance:none;-webkit-appearance:none;
+	background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' fill='none' stroke='%23646970' stroke-width='1.5'/></svg>");
+	background-repeat:no-repeat;background-position:right 10px center;}
+.wccs-admin select:focus,
+.wccs-admin input[type=text]:focus,
+.wccs-admin textarea:focus{outline:none;border-color:var(--w-accent);box-shadow:0 0 0 2px rgba(34,113,177,.25);}
+.wccs-grow{flex:1 1 300px;min-width:0;max-width:620px;width:100%;}
+.wccs-w-sm{width:110px;}
+.wccs-w-md{width:180px;}
+.wccs-w-lg{width:200px;}
+
+/* Farb-Control: Überschrift ÜBER dem Tool. WICHTIG: nur den geschlossenen Button
+   (.wp-color-result) höhen-anpassen — der geöffnete Iris-Picker bleibt unberührt. */
+.wccs-color{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;}
+.wccs-color-lbl{font-weight:600;font-size:12px;color:var(--w-muted);line-height:1;}
+.wccs-admin .wp-picker-container{vertical-align:middle;}
+.wccs-admin .wp-color-result.button{height:36px;line-height:34px;margin:0;}
+
+/* Speichern-Leiste */
+.wccs-admin .submit{margin:4px 0 0;}
+
+/* Responsiv: Feldzeile stapeln */
+@media (max-width:782px){
+	.wccs-field{grid-template-columns:1fr;}
+	.wccs-flabel{padding-top:0;}
+	.wccs-grow{flex-basis:100%;}
+}

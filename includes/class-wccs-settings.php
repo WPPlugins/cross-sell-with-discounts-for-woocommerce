@@ -230,7 +230,7 @@ class WCCS_Settings {
 	 */
 	private function render_pro_tab() {
 		$cta_url = 'https://smartpixels.de/cross-sell-with-discounts-for-woocommerce/';
-		echo '<div style="max-width:640px;margin-top:16px;">';
+		echo '<div class="wccsp-protab" style="max-width:1290px;margin-top:16px;">';
 
 		if ( self::pro_active() ) {
 			/**
@@ -295,216 +295,271 @@ class WCCS_Settings {
 		$cache_ttl                 = (int) self::get( 'cache_ttl' );
 
 		?>
+		<div class="wccs-admin">
 		<form method="post" action="">
 			<?php wp_nonce_field( self::NONCE_ACTION ); ?>
 			<input type="hidden" name="wccs_form_submitted" value="1" />
 
-			<h2><?php esc_html_e( 'Suggestion appearance', 'cross-sell-with-discounts-for-woocommerce' ); ?></h2>
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row">
-						<label for="wccs_heading"><?php esc_html_e( 'Heading', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
-					</th>
-					<td>
-						<input type="text" id="wccs_heading" name="wccs[heading]"
-							   value="<?php echo esc_attr( $heading ); ?>"
-							   class="regular-text"
-							   placeholder="<?php esc_attr_e( 'e.g. You might also like', 'cross-sell-with-discounts-for-woocommerce' ); ?>" />
-						<p class="description"><?php esc_html_e( 'Shown once above all cross-sell suggestions (mini-cart and checkout). Leave empty = no heading.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Show product image', 'cross-sell-with-discounts-for-woocommerce' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" name="wccs[show_images]" value="1" <?php checked( $show_images, 1 ); ?> />
-							<?php esc_html_e( 'Show the product image in the suggestion card', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Link product title', 'cross-sell-with-discounts-for-woocommerce' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" name="wccs[link_title]" value="1" <?php checked( $link_title, 1 ); ?> />
-							<?php esc_html_e( 'Display the title as a link to the product page', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label>
-						<p class="description"><?php esc_html_e( 'Disable if the title should be plain text (no click to the product page).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Link product image', 'cross-sell-with-discounts-for-woocommerce' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" name="wccs[link_image]" value="1" <?php checked( $link_image, 1 ); ?> />
-							<?php esc_html_e( 'Display the product image as a link to the product page', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label>
-						<p class="description"><?php esc_html_e( 'Disable if the image should not be clickable (no click to the product page).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-			</table>
-
-			<h2><?php esc_html_e( '"Add to cart" button', 'cross-sell-with-discounts-for-woocommerce' ); ?></h2>
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row">
-						<label for="wccs_button_label"><?php esc_html_e( 'Button label', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
-					</th>
-					<td>
-						<input type="text" id="wccs_button_label" name="wccs[button_label]"
-							   value="<?php echo esc_attr( $button_label ); ?>"
-							   class="regular-text"
-							   placeholder="<?php esc_attr_e( 'e.g. Add', 'cross-sell-with-discounts-for-woocommerce' ); ?>" />
-						<p class="description"><?php esc_html_e( 'Leave empty to use the default "Add to cart".', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Button icon', 'cross-sell-with-discounts-for-woocommerce' ); ?></th>
-					<td>
-						<input type="hidden" id="wccs_button_icon_url" name="wccs[button_icon_url]"
-							   value="<?php echo esc_attr( $button_icon_url ); ?>" />
-						<?php $wccs_icon_hidden = $button_icon_url ? '' : ' wccs-hidden'; ?>
-						<div class="wccs-icon-preview-wrap" style="margin-bottom:8px;">
-							<img src="<?php echo esc_url( $button_icon_url ); ?>"
-								 alt="" class="wccs-icon-preview<?php echo esc_attr( $wccs_icon_hidden ); ?>" />
+			<div class="wccs-card">
+				<div class="wccs-card-head">
+					<i class="wccs-card-ic">🎨</i>
+					<div class="wccs-card-title">
+						<h3><?php esc_html_e( 'Suggestion appearance', 'cross-sell-with-discounts-for-woocommerce' ); ?></h3>
+						<p><?php esc_html_e( 'How each cross-sell suggestion looks in the cart and checkout.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+					</div>
+				</div>
+				<div class="wccs-card-body">
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_heading"><?php esc_html_e( 'Heading', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<input type="text" id="wccs_heading" name="wccs[heading]"
+								   value="<?php echo esc_attr( $heading ); ?>" class="wccs-grow"
+								   placeholder="<?php esc_attr_e( 'e.g. You might also like', 'cross-sell-with-discounts-for-woocommerce' ); ?>" />
+							<p class="wccs-desc"><?php esc_html_e( 'Shown once above all cross-sell suggestions (mini-cart and checkout). Leave empty = no heading.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 						</div>
-						<button type="button" class="button wccs-choose-icon"><?php esc_html_e( 'Choose icon', 'cross-sell-with-discounts-for-woocommerce' ); ?></button>
-						<button type="button" class="button wccs-remove-icon<?php echo esc_attr( $wccs_icon_hidden ); ?>">
-							<?php esc_html_e( 'Remove icon', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</button>
-						<p class="description"><?php esc_html_e( 'Optional. Shown to the left of the button text.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Show icon only', 'cross-sell-with-discounts-for-woocommerce' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" name="wccs[button_icon_only]" value="1" <?php checked( $button_icon_only, 1 ); ?> />
-							<?php esc_html_e( 'Hide the button text — show only the icon', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label>
-						<p class="description"><?php esc_html_e( 'Requires a configured icon.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-			</table>
+					</div>
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Show product image', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<label class="wccs-switch">
+								<input type="checkbox" name="wccs[show_images]" value="1" <?php checked( $show_images, 1 ); ?> />
+								<span class="wccs-track"></span>
+								<span><?php esc_html_e( 'Show the product image in the suggestion card', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+							</label>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Link product title', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<label class="wccs-switch">
+								<input type="checkbox" name="wccs[link_title]" value="1" <?php checked( $link_title, 1 ); ?> />
+								<span class="wccs-track"></span>
+								<span><?php esc_html_e( 'Display the title as a link to the product page', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+							</label>
+							<p class="wccs-desc"><?php esc_html_e( 'Disable if the title should be plain text (no click to the product page).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Link product image', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<label class="wccs-switch">
+								<input type="checkbox" name="wccs[link_image]" value="1" <?php checked( $link_image, 1 ); ?> />
+								<span class="wccs-track"></span>
+								<span><?php esc_html_e( 'Display the product image as a link to the product page', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+							</label>
+							<p class="wccs-desc"><?php esc_html_e( 'Disable if the image should not be clickable (no click to the product page).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+				</div>
+			</div>
 
-			<h2><?php esc_html_e( 'Display rules', 'cross-sell-with-discounts-for-woocommerce' ); ?></h2>
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Where to show suggestions', 'cross-sell-with-discounts-for-woocommerce' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" name="wccs[display_minicart]" value="1" <?php checked( $display_minicart, 1 ); ?> />
-							<?php esc_html_e( 'Mini-cart (cart preview)', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label><br />
-						<label>
-							<input type="checkbox" id="wccs_display_cart" name="wccs[display_cart]" value="1" <?php checked( $display_cart, 1 ); ?> />
-							<?php esc_html_e( 'Cart page', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label><br />
-						<label>
-							<input type="checkbox" id="wccs_display_checkout" name="wccs[display_checkout]" value="1" <?php checked( $display_checkout, 1 ); ?> />
-							<?php esc_html_e( 'Checkout page', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label>
-						<p class="description"><?php esc_html_e( 'Each location can be toggled individually. The mini-cart uses the theme hook (the adapter on Flatsome, otherwise the WooCommerce standard); cart and checkout pages work both classic and as a block.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Limit suggestions', 'cross-sell-with-discounts-for-woocommerce' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" class="wccs-hide-after-first" id="wccs_hide_cart_after_first" name="wccs[hide_cart_after_first]" value="1" <?php checked( $hide_cart_after_first, 1 ); ?> <?php disabled( $display_cart, 0 ); ?> />
-							<?php esc_html_e( 'Show nothing on the cart page if a cross-sell product is already in the cart.', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label><br />
-						<label>
-							<input type="checkbox" class="wccs-hide-after-first" id="wccs_hide_checkout_after_first" name="wccs[hide_checkout_after_first]" value="1" <?php checked( $hide_checkout_after_first, 1 ); ?> <?php disabled( $display_checkout, 0 ); ?> />
-							<?php esc_html_e( 'Show nothing on the checkout page if a cross-sell product is already in the cart.', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label>
-						<p class="description"><?php esc_html_e( 'Handy when the customer already picked a cross-sell product in the mini-cart and should not be distracted by more offers further down. Affects only the respective page, not the mini-cart. Only selectable if the display for that page is enabled above.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Manual placement', 'cross-sell-with-discounts-for-woocommerce' ); ?></th>
-					<td>
-						<p class="description" style="margin-top:0;">
-							<?php esc_html_e( 'For themes without a suitable mini-cart hook or for free placement (product page, landing page, custom mini-cart) there are two theme-neutral options:', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</p>
-						<ul style="list-style:disc;margin-left:20px;">
-							<li><code>[wccs_cross_sell]</code> — <?php esc_html_e( 'Shortcode, insertable anywhere (pages, widgets, page builders).', 'cross-sell-with-discounts-for-woocommerce' ); ?></li>
-							<li><?php esc_html_e( 'Block "Cross-Sell Suggestions" (WooCommerce category) — insertable in the block editor.', 'cross-sell-with-discounts-for-woocommerce' ); ?></li>
-						</ul>
-						<p class="description"><?php esc_html_e( 'Both show the same suggestions based on the current cart (empty if no trigger product is in the cart).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-			</table>
+			<div class="wccs-card">
+				<div class="wccs-card-head">
+					<i class="wccs-card-ic">🛒</i>
+					<div class="wccs-card-title">
+						<h3><?php esc_html_e( '"Add to cart" button', 'cross-sell-with-discounts-for-woocommerce' ); ?></h3>
+						<p><?php esc_html_e( 'Label and icon of the add-to-cart button on each suggestion.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+					</div>
+				</div>
+				<div class="wccs-card-body">
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_button_label"><?php esc_html_e( 'Button label', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<input type="text" id="wccs_button_label" name="wccs[button_label]"
+								   value="<?php echo esc_attr( $button_label ); ?>" class="wccs-grow"
+								   placeholder="<?php esc_attr_e( 'e.g. Add', 'cross-sell-with-discounts-for-woocommerce' ); ?>" />
+							<p class="wccs-desc"><?php esc_html_e( 'Leave empty to use the default "Add to cart".', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Button icon', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<input type="hidden" id="wccs_button_icon_url" name="wccs[button_icon_url]"
+								   value="<?php echo esc_attr( $button_icon_url ); ?>" />
+							<?php $wccs_icon_hidden = $button_icon_url ? '' : ' wccs-hidden'; ?>
+							<div class="wccs-icon-preview-wrap" style="margin-bottom:8px;">
+								<img src="<?php echo esc_url( $button_icon_url ); ?>"
+									 alt="" class="wccs-icon-preview<?php echo esc_attr( $wccs_icon_hidden ); ?>" />
+							</div>
+							<p>
+								<button type="button" class="button wccs-choose-icon"><?php esc_html_e( 'Choose icon', 'cross-sell-with-discounts-for-woocommerce' ); ?></button>
+								<button type="button" class="button wccs-remove-icon<?php echo esc_attr( $wccs_icon_hidden ); ?>">
+									<?php esc_html_e( 'Remove icon', 'cross-sell-with-discounts-for-woocommerce' ); ?>
+								</button>
+							</p>
+							<p class="wccs-desc"><?php esc_html_e( 'Optional. Shown to the left of the button text.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Show icon only', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<label class="wccs-switch">
+								<input type="checkbox" name="wccs[button_icon_only]" value="1" <?php checked( $button_icon_only, 1 ); ?> />
+								<span class="wccs-track"></span>
+								<span><?php esc_html_e( 'Hide the button text — show only the icon', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+							</label>
+							<p class="wccs-desc"><?php esc_html_e( 'Requires a configured icon.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="wccs-card">
+				<div class="wccs-card-head">
+					<i class="wccs-card-ic">📍</i>
+					<div class="wccs-card-title">
+						<h3><?php esc_html_e( 'Display rules', 'cross-sell-with-discounts-for-woocommerce' ); ?></h3>
+						<p><?php esc_html_e( 'Where suggestions appear and how they are placed.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+					</div>
+				</div>
+				<div class="wccs-card-body">
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Where to show suggestions', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<div class="wccs-opts">
+								<label class="wccs-switch">
+									<input type="checkbox" name="wccs[display_minicart]" value="1" <?php checked( $display_minicart, 1 ); ?> />
+									<span class="wccs-track"></span>
+									<span><?php esc_html_e( 'Mini-cart (cart preview)', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+								</label>
+								<label class="wccs-switch">
+									<input type="checkbox" id="wccs_display_cart" name="wccs[display_cart]" value="1" <?php checked( $display_cart, 1 ); ?> />
+									<span class="wccs-track"></span>
+									<span><?php esc_html_e( 'Cart page', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+								</label>
+								<label class="wccs-switch">
+									<input type="checkbox" id="wccs_display_checkout" name="wccs[display_checkout]" value="1" <?php checked( $display_checkout, 1 ); ?> />
+									<span class="wccs-track"></span>
+									<span><?php esc_html_e( 'Checkout page', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+								</label>
+							</div>
+							<p class="wccs-desc"><?php esc_html_e( 'Each location can be toggled individually. The mini-cart uses the theme hook (the adapter on Flatsome, otherwise the WooCommerce standard); cart and checkout pages work both classic and as a block.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Limit suggestions', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<div class="wccs-opts">
+								<label class="wccs-switch">
+									<input type="checkbox" class="wccs-hide-after-first" id="wccs_hide_cart_after_first" name="wccs[hide_cart_after_first]" value="1" <?php checked( $hide_cart_after_first, 1 ); ?> <?php disabled( $display_cart, 0 ); ?> />
+									<span class="wccs-track"></span>
+									<span><?php esc_html_e( 'Show nothing on the cart page if a cross-sell product is already in the cart.', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+								</label>
+								<label class="wccs-switch">
+									<input type="checkbox" class="wccs-hide-after-first" id="wccs_hide_checkout_after_first" name="wccs[hide_checkout_after_first]" value="1" <?php checked( $hide_checkout_after_first, 1 ); ?> <?php disabled( $display_checkout, 0 ); ?> />
+									<span class="wccs-track"></span>
+									<span><?php esc_html_e( 'Show nothing on the checkout page if a cross-sell product is already in the cart.', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+								</label>
+							</div>
+							<p class="wccs-desc"><?php esc_html_e( 'Handy when the customer already picked a cross-sell product in the mini-cart and should not be distracted by more offers further down. Affects only the respective page, not the mini-cart. Only selectable if the display for that page is enabled above.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Manual placement', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<p class="wccs-desc" style="margin-top:0;">
+								<?php esc_html_e( 'For themes without a suitable mini-cart hook or for free placement (product page, landing page, custom mini-cart) there are two theme-neutral options:', 'cross-sell-with-discounts-for-woocommerce' ); ?>
+							</p>
+							<ul style="list-style:disc;margin:6px 0 0 20px;">
+								<li><code>[wccs_cross_sell]</code> — <?php esc_html_e( 'Shortcode, insertable anywhere (pages, widgets, page builders).', 'cross-sell-with-discounts-for-woocommerce' ); ?></li>
+								<li><?php esc_html_e( 'Block "Cross-Sell Suggestions" (WooCommerce category) — insertable in the block editor.', 'cross-sell-with-discounts-for-woocommerce' ); ?></li>
+							</ul>
+							<p class="wccs-desc"><?php esc_html_e( 'Both show the same suggestions based on the current cart (empty if no trigger product is in the cart).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+				</div>
+			</div>
 
 			<?php
 			/**
 			 * Schnittstelle für Add-ons (Pro): eigene Einstellungs-Sektionen hier ausgeben
 			 * (Felder im selben Formular; Speicherung über den Filter wccs_settings_save).
-			 * Das Pro-Add-on „Rollen-Rabatt" hängt sich hier ein.
+			 * Add-ons rendern idealerweise eine eigene .wccs-card, damit die Optik passt.
 			 */
 			do_action( 'wccs_settings_sections' );
 			?>
 
-			<h2><?php esc_html_e( 'Compatibility', 'cross-sell-with-discounts-for-woocommerce' ); ?></h2>
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row"><?php esc_html_e( 'WooFood compatibility', 'cross-sell-with-discounts-for-woocommerce' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" name="wccs[woofood_compat]" value="1" <?php checked( $woofood_compat, 1 ); ?> />
-							<?php esc_html_e( 'Apply the discount to the already calculated product price (incl. WooFood options) instead of the regular price.', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label>
-						<p class="description"><?php esc_html_e( 'Only enable if cross-sell products have WooFood extra options. Ensures option surcharges are preserved and the discount still applies. Not needed for simple products without options. Check cart prices after enabling.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-			</table>
+			<div class="wccs-card">
+				<div class="wccs-card-head">
+					<i class="wccs-card-ic">🔌</i>
+					<div class="wccs-card-title">
+						<h3><?php esc_html_e( 'Compatibility', 'cross-sell-with-discounts-for-woocommerce' ); ?></h3>
+						<p><?php esc_html_e( 'Options for specific third-party plugins.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+					</div>
+				</div>
+				<div class="wccs-card-body">
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'WooFood compatibility', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<label class="wccs-switch">
+								<input type="checkbox" name="wccs[woofood_compat]" value="1" <?php checked( $woofood_compat, 1 ); ?> />
+								<span class="wccs-track"></span>
+								<span><?php esc_html_e( 'Apply the discount to the already calculated product price (incl. WooFood options) instead of the regular price.', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+							</label>
+							<p class="wccs-desc"><?php esc_html_e( 'Only enable if cross-sell products have WooFood extra options. Ensures option surcharges are preserved and the discount still applies. Not needed for simple products without options. Check cart prices after enabling.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+				</div>
+			</div>
 
-			<h2><?php esc_html_e( 'Performance', 'cross-sell-with-discounts-for-woocommerce' ); ?></h2>
-			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Cache suggestions', 'cross-sell-with-discounts-for-woocommerce' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" name="wccs[cache_enabled]" value="1" <?php checked( $cache_enabled, 1 ); ?> />
-							<?php esc_html_e( 'Cache the result of the suggestion queries (recommended).', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label>
-						<p class="description"><?php esc_html_e( 'Speeds up rendering in the mini-cart and checkout, especially with large product catalogs. The cache refreshes automatically as soon as you save or delete a product or a cross-sell category. Disable only for debugging.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row">
-						<label for="wccs_cache_ttl"><?php esc_html_e( 'Cache lifetime', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
-					</th>
-					<td>
-						<select id="wccs_cache_ttl" name="wccs[cache_ttl]">
-							<?php foreach ( self::CACHE_TTL_CHOICES as $choice ) : ?>
-								<option value="<?php echo esc_attr( $choice ); ?>" <?php selected( $cache_ttl, $choice ); ?>>
-									<?php echo esc_html( self::ttl_label( $choice ) ); ?>
-								</option>
-							<?php endforeach; ?>
-						</select>
-						<p class="description"><?php esc_html_e( 'Safety time limit: after this duration the cache is recalculated at the latest — even without a change. In normal operation the automatic refresh kicks in earlier. Shorter = fresher, but slightly more database load.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-				<tr>
-					<th scope="row"><?php esc_html_e( 'Exclude from prefetch', 'cross-sell-with-discounts-for-woocommerce' ); ?></th>
-					<td>
-						<label>
-							<input type="checkbox" name="wccs[exclude_prefetch_cart]" value="1" <?php checked( $exclude_prefetch_cart, 1 ); ?> />
-							<?php esc_html_e( 'Cart page', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label><br />
-						<label>
-							<input type="checkbox" name="wccs[exclude_prefetch_checkout]" value="1" <?php checked( $exclude_prefetch_checkout, 1 ); ?> />
-							<?php esc_html_e( 'Checkout page', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label><br />
-						<label>
-							<input type="checkbox" name="wccs[exclude_prefetch_account]" value="1" <?php checked( $exclude_prefetch_account, 1 ); ?> />
-							<?php esc_html_e( 'My Account page', 'cross-sell-with-discounts-for-woocommerce' ); ?>
-						</label>
-						<p class="description"><?php esc_html_e( 'The ticked pages are excluded from link prefetching. Recommended with "Preload pages" (Flatsome) or similar link preloading active: prevents a preloaded, outdated page from being served (e.g. a cross-sell product just added only appearing on the cart page after a reload). Technically the affected links are marked with rel="nofollow" so the theme does not preload them.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-					</td>
-				</tr>
-			</table>
+			<div class="wccs-card">
+				<div class="wccs-card-head">
+					<i class="wccs-card-ic">⚡</i>
+					<div class="wccs-card-title">
+						<h3><?php esc_html_e( 'Performance', 'cross-sell-with-discounts-for-woocommerce' ); ?></h3>
+						<p><?php esc_html_e( 'Caching and prefetch behaviour of the suggestions.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+					</div>
+				</div>
+				<div class="wccs-card-body">
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Cache suggestions', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<label class="wccs-switch">
+								<input type="checkbox" name="wccs[cache_enabled]" value="1" <?php checked( $cache_enabled, 1 ); ?> />
+								<span class="wccs-track"></span>
+								<span><?php esc_html_e( 'Cache the result of the suggestion queries (recommended).', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+							</label>
+							<p class="wccs-desc"><?php esc_html_e( 'Speeds up rendering in the mini-cart and checkout, especially with large product catalogs. The cache refreshes automatically as soon as you save or delete a product or a cross-sell category. Disable only for debugging.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_cache_ttl"><?php esc_html_e( 'Cache lifetime', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<select id="wccs_cache_ttl" name="wccs[cache_ttl]" class="wccs-w-md">
+								<?php foreach ( self::CACHE_TTL_CHOICES as $choice ) : ?>
+									<option value="<?php echo esc_attr( $choice ); ?>" <?php selected( $cache_ttl, $choice ); ?>>
+										<?php echo esc_html( self::ttl_label( $choice ) ); ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+							<p class="wccs-desc"><?php esc_html_e( 'Safety time limit: after this duration the cache is recalculated at the latest — even without a change. In normal operation the automatic refresh kicks in earlier. Shorter = fresher, but slightly more database load.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Exclude from prefetch', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<div class="wccs-opts">
+								<label class="wccs-switch">
+									<input type="checkbox" name="wccs[exclude_prefetch_cart]" value="1" <?php checked( $exclude_prefetch_cart, 1 ); ?> />
+									<span class="wccs-track"></span>
+									<span><?php esc_html_e( 'Cart page', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+								</label>
+								<label class="wccs-switch">
+									<input type="checkbox" name="wccs[exclude_prefetch_checkout]" value="1" <?php checked( $exclude_prefetch_checkout, 1 ); ?> />
+									<span class="wccs-track"></span>
+									<span><?php esc_html_e( 'Checkout page', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+								</label>
+								<label class="wccs-switch">
+									<input type="checkbox" name="wccs[exclude_prefetch_account]" value="1" <?php checked( $exclude_prefetch_account, 1 ); ?> />
+									<span class="wccs-track"></span>
+									<span><?php esc_html_e( 'My Account page', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+								</label>
+							</div>
+							<p class="wccs-desc"><?php esc_html_e( 'The ticked pages are excluded from link prefetching. Recommended with "Preload pages" (Flatsome) or similar link preloading active: prevents a preloaded, outdated page from being served (e.g. a cross-sell product just added only appearing on the cart page after a reload). Technically the affected links are marked with rel="nofollow" so the theme does not preload them.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+				</div>
+			</div>
 
 			<p class="submit">
 				<button type="submit" name="wccs_save" value="1" class="button button-primary">
@@ -512,6 +567,7 @@ class WCCS_Settings {
 				</button>
 			</p>
 		</form>
+		</div>
 		<?php
 		// JS (media picker + display-rule sync) is loaded as an asset:
 		// assets/js/wccs-admin-settings.js (see enqueue_admin).

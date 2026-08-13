@@ -212,9 +212,20 @@ class WCCS_Display {
 		ob_start();
 		echo '<div class="wccs-wrap wccs-context-' . esc_attr( $context ) . '">';
 		echo '<div class="wccs-section">';
+		echo '<div class="wccs-heading-row">';
 		if ( '' !== $heading ) {
 			echo '<h4 class="wccs-heading">' . esc_html( $heading ) . '</h4>';
 		}
+		/**
+		 * Nach der Überschrift der Vorschlagsliste (vor den Karten). Einhängepunkt für
+		 * Add-ons — z. B. der Pro-Info-Badge neben der Überschrift. Sitzt in einer
+		 * Flex-Zeile mit der Überschrift, damit Add-ons inline daneben rendern können.
+		 *
+		 * @param string $context     Anzeigekontext (mini-cart/cart/checkout).
+		 * @param int[]  $product_ids Angezeigte Vorschlagsprodukte.
+		 */
+		do_action( 'wccs_after_heading', $context, $product_ids );
+		echo '</div>';
 		echo '<ul class="wccs-items">';
 		foreach ( $product_ids as $pid ) {
 			$this->render_item( $pid, $context );

@@ -33,6 +33,17 @@ if ( $wccs_btn_icon_only ) {
 }
 ?>
 <li class="<?php echo esc_attr( implode( ' ', $wccs_item_classes ) ); ?>" data-product-id="<?php echo esc_attr( $product->get_id() ); ?>">
+	<?php
+	/**
+	 * Innerhalb der Vorschlagskarte (oben). Einhängepunkt für Add-ons — z. B. der
+	 * Pro-Info-Badge in der oberen rechten Ecke.
+	 *
+	 * @param int    $product_id
+	 * @param string $context
+	 * @param float  $discount_pct
+	 */
+	do_action( 'wccs_item_badge', $product->get_id(), $context, $discount_pct );
+	?>
 	<?php if ( $wccs_show_image ) : ?>
 		<?php if ( $wccs_link_image ) : ?>
 			<a href="<?php echo esc_url( $product->get_permalink() ); ?>" class="wccs-item-image" aria-label="<?php echo esc_attr( $product->get_name() ); ?>">
