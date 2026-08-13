@@ -1,0 +1,34 @@
+/* Cross-Sell with Discounts — admin styles (product editor + settings page). */
+
+/* Product editor, "Cross-Selling" tab: the select2 multi-select must grow with its
+   tags (otherwise the tags overflow when select2 is initialized inside the initially
+   hidden tab). Description sits cleanly below. */
+#wccs_cross_sell_data ._wccs_target_categories_field .select2-container {
+	width: 95% !important;
+	max-width: 600px;
+}
+#wccs_cross_sell_data ._wccs_target_categories_field .select2-selection--multiple {
+	height: auto !important;
+	min-height: 32px;
+}
+#wccs_cross_sell_data ._wccs_target_categories_field .description {
+	display: block;
+	clear: both;
+	padding-top: 8px;
+}
+
+/* Settings page: button icon preview. */
+.wccs-icon-preview {
+	max-width: 32px;
+	max-height: 32px;
+	vertical-align: middle;
+	background: #f4f4f4;
+	padding: 4px;
+	border: 1px solid #ddd;
+	border-radius: 3px;
+}
+
+/* Utility: hidden until toggled by JS (replaces inline display:none). */
+.wccs-hidden {
+	display: none;
+}

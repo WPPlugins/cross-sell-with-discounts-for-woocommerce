@@ -1,0 +1,288 @@
+<?php
+defined( 'ABSPATH' ) || exit;
+
+class WCCS_Display {
+
+	private $rendered_mini_cart = false;
+	private $rendered           = array(); // Pro-Kontext-Guard (cart, checkout).
+
+	public function __construct() {
+		// Mini-Cart — theme-neutraler Default: der WooCommerce-Standard-Hook des
+		// Mini-Cart-Widgets. Funktioniert mit jedem Theme, das den Standard-Mini-Cart
+		// nutzt (Storefront, Astra, Kadence …).
+		add_action( 'woocommerce_widget_shopping_cart_before_buttons', array( $this, 'render_mini_cart' ), 5 );
+		add_action( 'woocommerce_before_mini_cart', array( $this, 'reset_mini_cart_flag' ) );
+
+		// Flatsome-Adapter: dessen eigener Mini-Cart-Hook nur bei aktivem Flatsome —
+		// identisches Verhalten wie bisher, aber ohne andere Themes zu belasten.
+		if ( WCCS_Plugin::is_flatsome() ) {
+			add_action( 'flatsome_after_mini_cart_contents', array( $this, 'render_mini_cart' ), 20 );
+		}
+
+		// Theme-neutrale Einfügepunkte für Mini-Carts/Seiten ohne passenden Hook.
+		add_shortcode( 'wccs_cross_sell', array( $this, 'shortcode' ) );
+		add_action( 'init', array( $this, 'register_block' ) );
+		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_block_editor' ) );
+
+		// Warenkorb-Seite (klassisch) — unter der Warenkorb-Tabelle.
+		add_action( 'woocommerce_after_cart_table', array( $this, 'render_cart' ) );
+
+		// Klassischer (Shortcode-)Checkout.
+		add_action( 'woocommerce_review_order_before_payment', array( $this, 'render_checkout' ) );
+
+		// Block-Warenkorb & Block-Checkout: die klassischen Hooks feuern dort nicht
+		// (React-gerendert). Wir hängen die Vorschläge per render_block NACH dem
+		// jeweiligen Block an — als Geschwister-Element außerhalb von Reacts Wurzel,
+		// damit sie Hydration/Re-Renders überstehen. Klassik- und Block-Pfad schließen
+		// sich je Seite aus; zusätzlich schützt der Pro-Kontext-Guard vor Doppelausgabe.
+		add_filter( 'render_block', array( $this, 'append_to_wc_block' ), 10, 2 );
+
+		add_action( 'wc_ajax_wccs_add_to_cart', array( $this, 'ajax_add_to_cart' ) );
+		add_action( 'wp_ajax_wccs_add_to_cart', array( $this, 'ajax_add_to_cart' ) );
+		add_action( 'wp_ajax_nopriv_wccs_add_to_cart', array( $this, 'ajax_add_to_cart' ) );
+
+		add_action( 'wp_ajax_wccs_get_nonce', array( $this, 'ajax_get_nonce' ) );
+		add_action( 'wp_ajax_nopriv_wccs_get_nonce', array( $this, 'ajax_get_nonce' ) );
+	}
+
+	/**
+	 * Liefert einen frischen Add-to-Cart-Nonce. Nötig, weil der ins HTML gebackene
+	 * Nonce bei aktivem Page-Cache (z. B. WP Fastest Cache) veralten kann. Dieser
+	 * Endpoint ist ein dynamischer AJAX-Request und wird selbst nicht gecacht.
+	 */
+	public function ajax_get_nonce() {
+		wp_send_json_success( array( 'nonce' => wp_create_nonce( 'wccs_add_to_cart' ) ) );
+	}
+
+	public function reset_mini_cart_flag() {
+		$this->rendered_mini_cart = false;
+	}
+
+	public function render_mini_cart() {
+		if ( $this->rendered_mini_cart || ! WCCS_Settings::get( 'display_minicart' ) ) {
+			return;
+		}
+		$this->rendered_mini_cart = true;
+		$this->render_sections( 'mini-cart' );
+	}
+
+	/**
+	 * Theme-neutraler Einfügepunkt: [wccs_cross_sell]. Gibt die Vorschläge
+	 * anhand des aktuellen Warenkorbs zurück (leer, wenn nichts passt) — nutzbar auf
+	 * der Warenkorb-/Produktseite oder in Themes ohne passenden Mini-Cart-Hook.
+	 */
+	public function shortcode( $atts ) {
+		return $this->sections_html( 'shortcode' );
+	}
+
+	/** Dynamischer Block (serverseitig gerendert) mit demselben Output. */
+	public function register_block() {
+		if ( ! function_exists( 'register_block_type' ) ) {
+			return;
+		}
+		register_block_type(
+			'wccs/suggestions',
+			array(
+				'api_version'     => 2,
+				'category'        => 'woocommerce',
+				'render_callback' => array( $this, 'render_block_output' ),
+			)
+		);
+	}
+
+	public function render_block_output( $attrs = array(), $content = '' ) {
+		return $this->sections_html( 'block' );
+	}
+
+	/** Registriert den Block im Editor (ohne Build-Schritt, per Inline-Skript). */
+	public function enqueue_block_editor() {
+		if ( ! wp_script_is( 'wp-blocks', 'registered' ) ) {
+			return;
+		}
+		wp_register_script( 'wccs-block', '', array( 'wp-blocks', 'wp-element', 'wp-i18n' ), WCCS_VERSION, true );
+		wp_enqueue_script( 'wccs-block' );
+
+		$label   = __( 'Cross-Sell Suggestions', 'cross-sell-with-discounts-for-woocommerce' );
+		$hint    = __( 'Cross-Sell suggestions — shown on the frontend based on the current cart.', 'cross-sell-with-discounts-for-woocommerce' );
+		$js = 'wp.blocks.registerBlockType("wccs/suggestions",{'
+			. 'title:' . wp_json_encode( $label ) . ','
+			. 'icon:"cart",category:"woocommerce",'
+			. 'edit:function(){return wp.element.createElement("div",{style:{padding:"12px",border:"1px dashed #b5bcc2",borderRadius:"4px",color:"#50575e"}},' . wp_json_encode( $hint ) . ');},'
+			. 'save:function(){return null;}'
+			. '});';
+		wp_add_inline_script( 'wccs-block', $js );
+	}
+
+	public function render_cart() {
+		echo $this->context_sections_html( 'cart' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- intern escaped.
+	}
+
+	public function render_checkout() {
+		echo $this->context_sections_html( 'checkout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- intern escaped.
+	}
+
+	/**
+	 * Hängt die Vorschläge an den render_block-Output des Warenkorb- bzw. Checkout-
+	 * Blocks an (Block-Themes/Block-Seiten). Feuert einmal für den äußeren Block;
+	 * alle anderen Blöcke laufen früh durch den Guard.
+	 */
+	public function append_to_wc_block( $block_content, $block ) {
+		if ( empty( $block['blockName'] ) ) {
+			return $block_content;
+		}
+		if ( 'woocommerce/cart' === $block['blockName'] ) {
+			return $block_content . $this->context_sections_html( 'cart' );
+		}
+		if ( 'woocommerce/checkout' === $block['blockName'] ) {
+			return $block_content . $this->context_sections_html( 'checkout' );
+		}
+		return $block_content;
+	}
+
+	/**
+	 * Vorschlags-Markup für Warenkorb- oder Checkout-Seite als String — gemeinsame
+	 * Basis für klassischen und Block-Pfad. Respektiert den Ort-Schalter
+	 * (display_cart/display_checkout) und die je Seite eigene Einschränk-Option
+	 * (hide_cart_after_first / hide_checkout_after_first) und gibt dank Pro-Kontext-
+	 * Guard pro Request nur EINMAL etwas aus.
+	 */
+	private function context_sections_html( $context ) {
+		if ( 'cart' === $context ) {
+			$display_key = 'display_cart';
+			$hide_key    = 'hide_cart_after_first';
+		} else {
+			$display_key = 'display_checkout';
+			$hide_key    = 'hide_checkout_after_first';
+		}
+		if ( ! WCCS_Settings::get( $display_key ) ) {
+			return '';
+		}
+		if ( ! empty( $this->rendered[ $context ] ) ) {
+			return '';
+		}
+		if ( WCCS_Settings::get( $hide_key ) && $this->cart_contains_cross_sell_product() ) {
+			return '';
+		}
+		$html = $this->sections_html( $context );
+		if ( '' === $html ) {
+			return '';
+		}
+		$this->rendered[ $context ] = true;
+		return $html;
+	}
+
+	private function cart_contains_cross_sell_product() {
+		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+			return false;
+		}
+		foreach ( WC()->cart->get_cart() as $item ) {
+			$pid = (int) $item['product_id'];
+			if ( get_post_meta( $pid, WCCS_Plugin::META_ENABLED, true ) === 'yes' ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private function render_sections( $context ) {
+		echo $this->sections_html( $context ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- intern escaped.
+	}
+
+	private function sections_html( $context ) {
+		$sections = WCCS_Engine::build_sections();
+		if ( empty( $sections ) ) {
+			return '';
+		}
+
+		// Alle Vorschläge in EINE Liste zusammenführen (Produkte sind über die
+		// Kategorien hinweg bereits dedupliziert). Eine globale Überschrift statt
+		// pro-Kategorie-Überschriften.
+		$product_ids = array();
+		foreach ( $sections as $section ) {
+			foreach ( $section['product_ids'] as $pid ) {
+				$product_ids[] = $pid;
+			}
+		}
+		if ( empty( $product_ids ) ) {
+			return '';
+		}
+
+		$heading = trim( (string) WCCS_Settings::get( 'heading' ) );
+
+		ob_start();
+		echo '<div class="wccs-wrap wccs-context-' . esc_attr( $context ) . '">';
+		echo '<div class="wccs-section">';
+		if ( '' !== $heading ) {
+			echo '<h4 class="wccs-heading">' . esc_html( $heading ) . '</h4>';
+		}
+		echo '<ul class="wccs-items">';
+		foreach ( $product_ids as $pid ) {
+			$this->render_item( $pid, $context );
+		}
+		echo '</ul>';
+		echo '</div>';
+		echo '</div>';
+		return ob_get_clean();
+	}
+
+	private function render_item( $product_id, $context ) {
+		$product = wc_get_product( $product_id );
+		if ( ! $product ) {
+			return;
+		}
+
+		$template = WCCS_PATH . 'templates/cross-sell-item.php';
+		$override = locate_template( array( 'cross-sell-with-discounts-for-woocommerce/cross-sell-item.php' ) );
+		if ( $override ) {
+			$template = $override;
+		}
+
+		// Effektiver Rabatt für den aktuellen Nutzer (inkl. Rollen-Rabatt) — die Karte
+		// wird nur mit vorhandenem Trigger gerendert, daher liefert get_discount_for_product
+		// hier den Wert, der beim Hinzufügen tatsächlich greift.
+		$discount_pct = floatval( WCCS_Engine::get_discount_for_product( $product_id ) );
+		// Ausgangspreis = günstigerer aus regulärem und aktivem Preis (wie in
+		// apply_discounts), damit ein aktiver Sale-Preis korrekt durchgestrichen
+		// und der Rabatt darauf gerechnet wird — nicht auf den regulären Preis.
+		$active     = floatval( $product->get_price() );
+		$reg        = $product->get_regular_price();
+		$regular    = floatval( $reg !== '' ? $reg : $active );
+		$regular    = ( $active > 0 && $active < $regular ) ? $active : $regular;
+		$discounted = $discount_pct > 0 ? round( $regular * ( 1 - $discount_pct / 100 ), wc_get_price_decimals() ) : $regular;
+
+		// Die Template-Variablen stehen bereits im lokalen Scope — kein extract()
+		// nötig (von Plugin Check verboten). Für das Template verfügbar:
+		// $product, $context, $discount_pct, $regular, $discounted.
+		include $template;
+	}
+
+	public function ajax_add_to_cart() {
+		// Nonce nicht hart abbrechen lassen: bei Ablauf (Page-Cache) signalisieren
+		// wir 'bad_nonce', damit das JS einen frischen Nonce holen und wiederholen kann.
+		if ( ! check_ajax_referer( 'wccs_add_to_cart', 'nonce', false ) ) {
+			wp_send_json_error( array(
+				'code'    => 'bad_nonce',
+				'message' => __( 'Session expired. Please try again.', 'cross-sell-with-discounts-for-woocommerce' ),
+			) );
+		}
+
+		$product_id = isset( $_POST['product_id'] ) ? absint( wp_unslash( $_POST['product_id'] ) ) : 0;
+		$quantity   = isset( $_POST['quantity'] ) ? max( 1, absint( wp_unslash( $_POST['quantity'] ) ) ) : 1;
+
+		if ( ! $product_id ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid product.', 'cross-sell-with-discounts-for-woocommerce' ) ) );
+		}
+
+		$product = wc_get_product( $product_id );
+		if ( ! $product || ! $product->is_purchasable() || ! $product->is_in_stock() ) {
+			wp_send_json_error( array( 'message' => __( 'Product not available.', 'cross-sell-with-discounts-for-woocommerce' ) ) );
+		}
+
+		$added = WC()->cart->add_to_cart( $product_id, $quantity );
+		if ( ! $added ) {
+			wp_send_json_error( array( 'message' => __( 'Could not be added to the cart.', 'cross-sell-with-discounts-for-woocommerce' ) ) );
+		}
+
+		WC_AJAX::get_refreshed_fragments();
+	}
+}

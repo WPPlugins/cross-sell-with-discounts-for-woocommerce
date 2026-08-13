@@ -1,0 +1,50 @@
+/* Cross-Sell with Discounts — settings page: media picker + display-rule sync. */
+( function ( $ ) {
+	$( function () {
+		var l10n = window.wccsSettings || {};
+
+		// Button icon media picker.
+		var frame;
+		$( '.wccs-choose-icon' ).on( 'click', function ( e ) {
+			e.preventDefault();
+			if ( frame ) {
+				frame.open();
+				return;
+			}
+			frame = wp.media( {
+				title: l10n.chooseIcon || '',
+				button: { text: l10n.apply || '' },
+				library: { type: 'image' },
+				multiple: false
+			} );
+			frame.on( 'select', function () {
+				var att = frame.state().get( 'selection' ).first().toJSON();
+				$( '#wccs_button_icon_url' ).val( att.url );
+				$( '.wccs-icon-preview' ).attr( 'src', att.url ).removeClass( 'wccs-hidden' );
+				$( '.wccs-remove-icon' ).removeClass( 'wccs-hidden' );
+			} );
+			frame.open();
+		} );
+		$( '.wccs-remove-icon' ).on( 'click', function ( e ) {
+			e.preventDefault();
+			$( '#wccs_button_icon_url' ).val( '' );
+			$( '.wccs-icon-preview' ).addClass( 'wccs-hidden' );
+			$( this ).addClass( 'wccs-hidden' );
+		} );
+
+		// Per-page "limit" sub-option is only usable while the page display is on.
+		// When off, disable it (value is preserved, just not submitted).
+		function wccsSyncHide( displayId, hideId ) {
+			var on = $( displayId ).is( ':checked' );
+			$( hideId ).prop( 'disabled', ! on ).closest( 'label' ).css( 'opacity', on ? '' : '0.5' );
+		}
+		function wccsBindHide( displayId, hideId ) {
+			$( displayId ).on( 'change', function () {
+				wccsSyncHide( displayId, hideId );
+			} );
+			wccsSyncHide( displayId, hideId );
+		}
+		wccsBindHide( '#wccs_display_cart', '#wccs_hide_cart_after_first' );
+		wccsBindHide( '#wccs_display_checkout', '#wccs_hide_checkout_after_first' );
+	} );
+} )( jQuery );
