@@ -247,7 +247,7 @@ class WCCS_Engine {
 			}
 
 			$max = (int) get_term_meta( $cat_id, WCCS_Plugin::TERM_META_MAX, true );
-			$max = $max > 0 ? min( 3, $max ) : 3;
+			$max = $max > 0 ? min( 20, $max ) : 3;
 
 			$candidates = self::get_cross_sell_products_for_category( $cat_id );
 

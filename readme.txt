@@ -4,7 +4,7 @@ Tags: cross-sell, upsell, discount, woocommerce, cart
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.13.1
+Stable tag: 1.13.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -79,6 +79,10 @@ That is provided by the optional Pro add-on (role-based discounts, per role, wit
 
 == Changelog ==
 
+= 1.13.2 =
+* New: The per-category "Max. suggestions" limit can now be set up to 20 (previously capped at 3).
+* Improved: Clearer settings labels and descriptions (cache suggestions, add-to-cart button, prefetch), with consistent "Cross-Sell suggestions" wording.
+
 = 1.13.1 =
 * Redesigned the plugin settings screen with a modern, card-based layout that is easier to scan and visually consistent with the Pro add-on. No settings or behaviour changed.
 
@@ -94,6 +98,9 @@ That is provided by the optional Pro add-on (role-based discounts, per role, wit
 * Global heading, query caching with automatic invalidation, and a diagnostics tab.
 
 == Upgrade Notice ==
+
+= 1.13.2 =
+Higher per-category suggestion limit (up to 20) and clearer settings wording.
 
 = 1.13.1 =
 Refreshed settings screen and new add-on hooks. No configuration changes required.

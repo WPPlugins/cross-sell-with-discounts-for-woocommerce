@@ -23,7 +23,7 @@ class WCCS_Category_Settings {
 			<label for="<?php echo esc_attr( WCCS_Plugin::TERM_META_MAX ); ?>">
 				<?php esc_html_e( 'Max. suggestions', 'cross-sell-with-discounts-for-woocommerce' ); ?>
 			</label>
-			<input type="number" name="<?php echo esc_attr( WCCS_Plugin::TERM_META_MAX ); ?>" id="<?php echo esc_attr( WCCS_Plugin::TERM_META_MAX ); ?>" value="3" min="1" max="3" />
+			<input type="number" name="<?php echo esc_attr( WCCS_Plugin::TERM_META_MAX ); ?>" id="<?php echo esc_attr( WCCS_Plugin::TERM_META_MAX ); ?>" value="3" min="1" max="20" />
 		</div>
 		<?php
 	}
@@ -46,8 +46,8 @@ class WCCS_Category_Settings {
 		<tr class="form-field">
 			<th scope="row"><label for="<?php echo esc_attr( WCCS_Plugin::TERM_META_MAX ); ?>"><?php esc_html_e( 'Max. suggestions', 'cross-sell-with-discounts-for-woocommerce' ); ?></label></th>
 			<td>
-				<input type="number" name="<?php echo esc_attr( WCCS_Plugin::TERM_META_MAX ); ?>" id="<?php echo esc_attr( WCCS_Plugin::TERM_META_MAX ); ?>" value="<?php echo esc_attr( $max ); ?>" min="1" max="3" />
-				<p class="description"><?php esc_html_e( 'Between 1 and 3.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+				<input type="number" name="<?php echo esc_attr( WCCS_Plugin::TERM_META_MAX ); ?>" id="<?php echo esc_attr( WCCS_Plugin::TERM_META_MAX ); ?>" value="<?php echo esc_attr( $max ); ?>" min="1" max="20" />
+				<p class="description"><?php esc_html_e( 'Between 1 and 20.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 			</td>
 		</tr>
 		<?php
@@ -70,7 +70,7 @@ class WCCS_Category_Settings {
 		update_term_meta( $term_id, WCCS_Plugin::TERM_META_ENABLED, $enabled );
 
 		$max = isset( $_POST[ WCCS_Plugin::TERM_META_MAX ] ) ? intval( wp_unslash( $_POST[ WCCS_Plugin::TERM_META_MAX ] ) ) : 3;
-		$max = max( 1, min( 3, $max ) );
+		$max = max( 1, min( 20, $max ) );
 		update_term_meta( $term_id, WCCS_Plugin::TERM_META_MAX, $max );
 	}
 }

@@ -358,7 +358,7 @@ class WCCS_Settings {
 					<i class="wccs-card-ic">🛒</i>
 					<div class="wccs-card-title">
 						<h3><?php esc_html_e( '"Add to cart" button', 'cross-sell-with-discounts-for-woocommerce' ); ?></h3>
-						<p><?php esc_html_e( 'Label and icon of the add-to-cart button on each suggestion.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						<p><?php esc_html_e( 'Label and icon of the add-to-cart button for Cross-Sell suggestions.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 					</div>
 				</div>
 				<div class="wccs-card-body">
@@ -512,7 +512,7 @@ class WCCS_Settings {
 				</div>
 				<div class="wccs-card-body">
 					<div class="wccs-field">
-						<span class="wccs-flabel"><?php esc_html_e( 'Cache suggestions', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<span class="wccs-flabel"><?php esc_html_e( 'Cache Cross-Sell suggestions', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
 						<div class="wccs-fctrl">
 							<label class="wccs-switch">
 								<input type="checkbox" name="wccs[cache_enabled]" value="1" <?php checked( $cache_enabled, 1 ); ?> />
@@ -555,7 +555,7 @@ class WCCS_Settings {
 									<span><?php esc_html_e( 'My Account page', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
 								</label>
 							</div>
-							<p class="wccs-desc"><?php esc_html_e( 'The ticked pages are excluded from link prefetching. Recommended with "Preload pages" (Flatsome) or similar link preloading active: prevents a preloaded, outdated page from being served (e.g. a cross-sell product just added only appearing on the cart page after a reload). Technically the affected links are marked with rel="nofollow" so the theme does not preload them.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+							<p class="wccs-desc"><?php esc_html_e( 'Excludes the selected pages from link prefetching. Use this if you have "Preload pages" (Flatsome) or other preloading features enabled. It ensures users always see the latest content—such as updated shopping carts or cross-sell products—without needing a page reload. Note: This adds rel="nofollow" to the selected links to block preloading.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 						</div>
 					</div>
 				</div>
