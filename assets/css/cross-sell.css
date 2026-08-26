@@ -21,10 +21,16 @@
 .wccs-heading {
 	font-size: 0.95em;
 	font-weight: 700;
-	margin: 0 0 8px;
+	margin: 0;
 	text-transform: uppercase;
 	letter-spacing: 0.5px;
 	color: inherit;
+}
+
+/* Abstand zwischen der Überschriftszeile (inkl. optionalem Badge) und den
+   Vorschlagskarten. Bewusst großzügig, damit die Überschrift nicht klebt. */
+.wccs-heading-row {
+	margin-bottom: 20px;
 }
 
 .wccs-items {
@@ -243,8 +249,8 @@ a.wccs-item-title:hover {
 
 .wccs-btn-icon {
 	display: inline-block;
-	width: 14px;
-	height: 14px;
+	width: auto;
+	height: 18px;
 	object-fit: contain;
 	vertical-align: middle;
 }
@@ -254,8 +260,8 @@ a.wccs-item-title:hover {
 }
 
 .wccs-add-to-cart--icon-only .wccs-btn-icon {
-	width: 16px;
-	height: 16px;
+	width: auto;
+	height: 18px;
 }
 
 .wccs-add-to-cart.loading {
@@ -331,4 +337,196 @@ a.wccs-item-title:hover {
 .wccs-context-cart .wccs-item {
 	flex: 1 1 220px;
 	max-width: 100%;
+}
+
+/* ===========================================================================
+   Slider-Layout (card_layout = slider)
+   Horizontale, wischbare/ziehbare Karten-Reihe mit optionalen Pfeilen (seitliche
+   Outline-Kreise) und/oder Bullets (Punkte darunter). Die Slider-Selektoren
+   stehen bewusst am Dateiende: bei Spezifitäts-Gleichstand mit den Kontext-
+   Regeln (checkout/cart) gewinnt so die spätere Slider-Regel.
+   =========================================================================== */
+.wccs-layout-slider .wccs-slider {
+	position: relative;
+}
+
+/* Scroll-Track: Reihe statt Spalte, horizontal scrollbar, Snap pro Karte,
+   Scrollbalken versteckt (Steuerung erfolgt per Wisch/Drag/Pfeile/Bullets). */
+.wccs-layout-slider .wccs-items {
+	flex-direction: row;
+	flex-wrap: nowrap;
+	gap: 10px;
+	overflow-x: auto;
+	overflow-y: hidden;
+	scroll-snap-type: x mandatory;
+	-webkit-overflow-scrolling: touch;
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+	cursor: grab;
+	scroll-padding-left: 0;
+}
+
+.wccs-layout-slider .wccs-items::-webkit-scrollbar {
+	width: 0;
+	height: 0;
+	display: none;
+}
+
+.wccs-layout-slider .wccs-items.wccs-dragging {
+	cursor: grabbing;
+	scroll-snap-type: none;
+	user-select: none;
+}
+
+/* Karten: feste, nicht schrumpfende Breite; nächste Karte „lugt" hervor. In
+   schmalen Bereichen (Mini-Cart) ~1 Karte, in breiten (Checkout) mehrere. */
+.wccs-layout-slider .wccs-item {
+	flex: 0 0 clamp(220px, 82%, 300px);
+	max-width: 300px;
+	scroll-snap-align: start;
+	/* flex-grow-Übergang: die letzte verbleibende Karte wächst dezent auf volle
+	   Breite (siehe .wccs-single, per JS nach dem ersten Layout gesetzt). */
+	transition: flex-grow 0.3s ease, max-width 0.3s ease;
+}
+
+/* Bleibt nur noch eine Karte übrig (z. B. nachdem die andere in den Warenkorb
+   wanderte), füllt sie den Slider voll aus statt bei ~82 % zu enden. */
+.wccs-layout-slider .wccs-items.wccs-single .wccs-item {
+	flex-grow: 1;
+	max-width: 100%;
+}
+
+/* Während des Ziehens keine versehentlichen Klicks auf Links/Buttons. */
+.wccs-layout-slider .wccs-items.wccs-dragging a,
+.wccs-layout-slider .wccs-items.wccs-dragging .wccs-add-to-cart {
+	pointer-events: none;
+}
+
+/* Pfeile: Outline-Kreise, vertikal mittig, an den Slider-Rändern überlappend.
+   Zwei-Klassen-Selektor (0,2,0): schlägt das inline button:not(.icon){border-radius
+   :6px !important} (0,1,1) mancher Themes — nötig für den runden Kreis. */
+.wccs-layout-slider .wccs-slider-arrow {
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	z-index: 3;
+	width: 32px;
+	height: 32px;
+	/* min-Werte und line-height neutralisieren: Themes (z. B. Flatsome) geben
+	   nackten button-Elementen min-height:2.5em, min-width und line-height:2.4em,
+	   was den Kreis sonst zu einem 38px-Oval aufbläht. Wir setzen nur height/width. */
+	min-width: 0;
+	min-height: 0;
+	padding: 0;
+	margin: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid currentColor;
+	/* !important: manche Themes erzwingen border-radius per inline-!important auf
+	   button:not(.icon) — nur !important stellt den Kreis wieder her. */
+	border-radius: 50% !important;
+	background: rgba(255, 255, 255, 0.92);
+	color: inherit;
+	font-size: 20px;
+	line-height: 0;
+	text-transform: none;
+	box-sizing: border-box;
+	cursor: pointer;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+	opacity: 0.9;
+	transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.wccs-slider-arrow:hover,
+.wccs-slider-arrow:focus {
+	opacity: 1;
+	background: #fff;
+	outline: none;
+}
+
+.wccs-slider-arrow span {
+	display: block;
+	margin-top: -2px;
+}
+
+.wccs-slider-prev {
+	left: -4px;
+}
+
+.wccs-slider-next {
+	right: -4px;
+}
+
+/* An den Enden ausgeblendet (JS setzt is-disabled). */
+.wccs-slider-arrow.is-disabled {
+	opacity: 0;
+	pointer-events: none;
+}
+
+/* Bullets darunter — Basis (gemeinsam für alle drei Stile). */
+.wccs-slider-bullets {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 6px;
+	margin-top: 12px;
+	color: inherit;
+}
+
+.wccs-slider-bullets:empty {
+	display: none;
+}
+
+.wccs-bullet {
+	appearance: none;
+	-webkit-appearance: none;
+	padding: 0;
+	margin: 0;
+	border: 0;
+	/* min-Werte und line-height neutralisieren — sonst geben Themes (Flatsome:
+	   min-height:2.5em, min-width:24px, line-height:2.4em) dem nackten button
+	   eine feste Mindestgröße, die unsere width/height überstimmt. */
+	min-width: 0;
+	min-height: 0;
+	line-height: 0;
+	text-transform: none;
+	box-sizing: border-box;
+	background: currentColor;
+	color: inherit;
+	cursor: pointer;
+	opacity: 0.3;
+	transition: opacity 0.2s ease, width 0.2s ease, background 0.2s ease;
+}
+
+.wccs-bullet.is-active {
+	opacity: 1;
+}
+
+/* border-radius mit !important: Themes können border-radius per inline-!important
+   auf button:not(.icon) erzwingen (z. B. 6px) — nur !important stellt Punkt/Pill her. */
+
+/* (a) Klassische Punkte */
+.wccs-bullets-dots .wccs-bullet {
+	width: 8px;
+	height: 8px;
+	border-radius: 50% !important;
+}
+
+/* (b) Kurze Striche/Linien */
+.wccs-bullets-lines .wccs-bullet {
+	width: 18px;
+	height: 3px;
+	border-radius: 2px !important;
+}
+
+/* (c) Pill — aktiver Indikator dehnt sich */
+.wccs-bullets-pill .wccs-bullet {
+	width: 8px;
+	height: 8px;
+	border-radius: 5px !important;
+}
+
+.wccs-bullets-pill .wccs-bullet.is-active {
+	width: 22px;
 }

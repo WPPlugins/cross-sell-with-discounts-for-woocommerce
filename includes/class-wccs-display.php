@@ -209,8 +209,18 @@ class WCCS_Display {
 
 		$heading = trim( (string) WCCS_Settings::get( 'heading' ) );
 
+		// Layout: 'list' (gestapelt) oder 'slider' (horizontal, wischbar). Beim Slider
+		// bestimmt die Steuerung, ob Pfeile (seitliche Kreise) und/oder Bullets (Punkte
+		// darunter) gezeigt werden; die Bullet-Punkte werden per JS erzeugt.
+		$layout         = (string) WCCS_Settings::get( 'card_layout' );
+		$is_slider      = ( 'slider' === $layout );
+		$slider_control = (string) WCCS_Settings::get( 'slider_control' );
+		$bullet_style   = (string) WCCS_Settings::get( 'slider_bullet_style' );
+		$show_arrows    = $is_slider && in_array( $slider_control, array( 'arrows', 'both' ), true );
+		$show_bullets   = $is_slider && in_array( $slider_control, array( 'bullets', 'both' ), true );
+
 		ob_start();
-		echo '<div class="wccs-wrap wccs-context-' . esc_attr( $context ) . '">';
+		echo '<div class="wccs-wrap wccs-layout-' . esc_attr( $layout ) . ' wccs-context-' . esc_attr( $context ) . '">';
 		echo '<div class="wccs-section">';
 		echo '<div class="wccs-heading-row">';
 		if ( '' !== $heading ) {
@@ -226,11 +236,32 @@ class WCCS_Display {
 		 */
 		do_action( 'wccs_after_heading', $context, $product_ids );
 		echo '</div>';
-		echo '<ul class="wccs-items">';
-		foreach ( $product_ids as $pid ) {
-			$this->render_item( $pid, $context );
+
+		if ( $is_slider ) {
+			echo '<div class="wccs-slider" data-control="' . esc_attr( $slider_control ) . '">';
+			if ( $show_arrows ) {
+				echo '<button type="button" class="wccs-slider-arrow wccs-slider-prev" aria-label="' . esc_attr__( 'Previous suggestions', 'cross-sell-with-discounts-for-woocommerce' ) . '"><span aria-hidden="true">&lsaquo;</span></button>';
+			}
+			echo '<ul class="wccs-items">';
+			foreach ( $product_ids as $pid ) {
+				$this->render_item( $pid, $context );
+			}
+			echo '</ul>';
+			if ( $show_arrows ) {
+				echo '<button type="button" class="wccs-slider-arrow wccs-slider-next" aria-label="' . esc_attr__( 'More suggestions', 'cross-sell-with-discounts-for-woocommerce' ) . '"><span aria-hidden="true">&rsaquo;</span></button>';
+			}
+			echo '</div>';
+			if ( $show_bullets ) {
+				echo '<div class="wccs-slider-bullets wccs-bullets-' . esc_attr( $bullet_style ) . '" aria-hidden="true"></div>';
+			}
+		} else {
+			echo '<ul class="wccs-items">';
+			foreach ( $product_ids as $pid ) {
+				$this->render_item( $pid, $context );
+			}
+			echo '</ul>';
 		}
-		echo '</ul>';
+
 		echo '</div>';
 		echo '</div>';
 		return ob_get_clean();

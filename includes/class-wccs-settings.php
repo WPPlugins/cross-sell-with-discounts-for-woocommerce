@@ -14,6 +14,10 @@ class WCCS_Settings {
 		'button_label'                 => 'Add to cart',
 		'button_icon_url'              => '',
 		'button_icon_only'             => 0,
+		'button_bg_color'              => '',
+		'card_layout'                  => 'list',
+		'slider_control'               => 'bullets',
+		'slider_bullet_style'          => 'dots',
 		'display_minicart'             => 1,
 		'display_cart'                 => 0,
 		'display_checkout'             => 1,
@@ -43,8 +47,9 @@ class WCCS_Settings {
 			return;
 		}
 		wp_enqueue_media();
+		wp_enqueue_style( 'wp-color-picker' );
 		wp_enqueue_style( 'wccs-admin', WCCS_URL . 'assets/css/wccs-admin.css', array(), WCCS_VERSION );
-		wp_enqueue_script( 'wccs-admin-settings', WCCS_URL . 'assets/js/wccs-admin-settings.js', array( 'jquery' ), WCCS_VERSION, true );
+		wp_enqueue_script( 'wccs-admin-settings', WCCS_URL . 'assets/js/wccs-admin-settings.js', array( 'jquery', 'wp-color-picker' ), WCCS_VERSION, true );
 		wp_localize_script( 'wccs-admin-settings', 'wccsSettings', array(
 			'chooseIcon' => __( 'Choose icon', 'cross-sell-with-discounts-for-woocommerce' ),
 			'apply'      => __( 'Apply', 'cross-sell-with-discounts-for-woocommerce' ),
@@ -98,6 +103,10 @@ class WCCS_Settings {
 			'button_label'              => isset( $in['button_label'] ) ? sanitize_text_field( $in['button_label'] ) : '',
 			'button_icon_url'           => isset( $in['button_icon_url'] ) ? esc_url_raw( $in['button_icon_url'] ) : '',
 			'button_icon_only'          => ! empty( $in['button_icon_only'] ) ? 1 : 0,
+			'button_bg_color'           => isset( $in['button_bg_color'] ) ? (string) sanitize_hex_color( $in['button_bg_color'] ) : '',
+			'card_layout'               => in_array( isset( $in['card_layout'] ) ? $in['card_layout'] : '', array( 'list', 'slider' ), true ) ? $in['card_layout'] : 'list',
+			'slider_control'            => in_array( isset( $in['slider_control'] ) ? $in['slider_control'] : '', array( 'bullets', 'arrows', 'both', 'none' ), true ) ? $in['slider_control'] : 'bullets',
+			'slider_bullet_style'       => in_array( isset( $in['slider_bullet_style'] ) ? $in['slider_bullet_style'] : '', array( 'dots', 'lines', 'pill' ), true ) ? $in['slider_bullet_style'] : 'dots',
 			'display_minicart'          => ! empty( $in['display_minicart'] ) ? 1 : 0,
 			'display_cart'              => ! empty( $in['display_cart'] ) ? 1 : 0,
 			'display_checkout'          => ! empty( $in['display_checkout'] ) ? 1 : 0,
@@ -282,6 +291,10 @@ class WCCS_Settings {
 		$button_label              = (string) self::get( 'button_label' );
 		$button_icon_url           = (string) self::get( 'button_icon_url' );
 		$button_icon_only          = (int) self::get( 'button_icon_only' );
+		$button_bg_color           = (string) self::get( 'button_bg_color' );
+		$card_layout               = (string) self::get( 'card_layout' );
+		$slider_control            = (string) self::get( 'slider_control' );
+		$slider_bullet_style       = (string) self::get( 'slider_bullet_style' );
 		$display_minicart          = (int) self::get( 'display_minicart' );
 		$display_cart              = (int) self::get( 'display_cart' );
 		$display_checkout          = (int) self::get( 'display_checkout' );
@@ -355,6 +368,51 @@ class WCCS_Settings {
 
 			<div class="wccs-card">
 				<div class="wccs-card-head">
+					<i class="wccs-card-ic">🎠</i>
+					<div class="wccs-card-title">
+						<h3><?php esc_html_e( 'Layout', 'cross-sell-with-discounts-for-woocommerce' ); ?></h3>
+						<p><?php esc_html_e( 'How the cross-sell suggestions are arranged.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+					</div>
+				</div>
+				<div class="wccs-card-body">
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_card_layout"><?php esc_html_e( 'Card layout', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<select id="wccs_card_layout" name="wccs[card_layout]">
+								<option value="list" <?php selected( $card_layout, 'list' ); ?>><?php esc_html_e( 'List (stacked)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="slider" <?php selected( $card_layout, 'slider' ); ?>><?php esc_html_e( 'Slider (horizontal, swipeable)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+							</select>
+							<p class="wccs-desc"><?php esc_html_e( 'List shows the suggestions stacked. Slider shows them in a horizontal, swipeable/draggable row.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field wccs-slider-opt">
+						<label class="wccs-flabel" for="wccs_slider_control"><?php esc_html_e( 'Slider control', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<select id="wccs_slider_control" name="wccs[slider_control]">
+								<option value="bullets" <?php selected( $slider_control, 'bullets' ); ?>><?php esc_html_e( 'Bullets (dots below)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="arrows" <?php selected( $slider_control, 'arrows' ); ?>><?php esc_html_e( 'Arrows (side circles)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="both" <?php selected( $slider_control, 'both' ); ?>><?php esc_html_e( 'Arrows and bullets', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="none" <?php selected( $slider_control, 'none' ); ?>><?php esc_html_e( 'None (swipe/drag only)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+							</select>
+							<p class="wccs-desc"><?php esc_html_e( 'Which navigation control the slider shows. Swiping and dragging always work.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field wccs-slider-opt wccs-bullet-opt">
+						<label class="wccs-flabel" for="wccs_slider_bullet_style"><?php esc_html_e( 'Bullet style', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<select id="wccs_slider_bullet_style" name="wccs[slider_bullet_style]">
+								<option value="dots" <?php selected( $slider_bullet_style, 'dots' ); ?>><?php esc_html_e( 'Classic dots', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="lines" <?php selected( $slider_bullet_style, 'lines' ); ?>><?php esc_html_e( 'Short lines', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="pill" <?php selected( $slider_bullet_style, 'pill' ); ?>><?php esc_html_e( 'Pill (active expands)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+							</select>
+							<p class="wccs-desc"><?php esc_html_e( 'Visual style of the bullet indicators below the slider.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="wccs-card">
+				<div class="wccs-card-head">
 					<i class="wccs-card-ic">🛒</i>
 					<div class="wccs-card-title">
 						<h3><?php esc_html_e( '"Add to cart" button', 'cross-sell-with-discounts-for-woocommerce' ); ?></h3>
@@ -399,6 +457,15 @@ class WCCS_Settings {
 								<span><?php esc_html_e( 'Hide the button text — show only the icon', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
 							</label>
 							<p class="wccs-desc"><?php esc_html_e( 'Requires a configured icon.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_button_bg_color"><?php esc_html_e( 'Button color', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<input type="text" id="wccs_button_bg_color" name="wccs[button_bg_color]"
+								   value="<?php echo esc_attr( $button_bg_color ); ?>" class="wccs-color-field"
+								   data-default-color="" />
+							<p class="wccs-desc"><?php esc_html_e( 'Optional. Leave empty to use your theme\'s button color. When set, the text color adjusts automatically for contrast.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 						</div>
 					</div>
 				</div>

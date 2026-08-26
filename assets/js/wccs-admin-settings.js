@@ -3,6 +3,11 @@
 	$( function () {
 		var l10n = window.wccsSettings || {};
 
+		// Button color picker (optional background color).
+		if ( $.fn.wpColorPicker ) {
+			$( '.wccs-color-field' ).wpColorPicker();
+		}
+
 		// Button icon media picker.
 		var frame;
 		$( '.wccs-choose-icon' ).on( 'click', function ( e ) {
@@ -46,5 +51,17 @@
 		}
 		wccsBindHide( '#wccs_display_cart', '#wccs_hide_cart_after_first' );
 		wccsBindHide( '#wccs_display_checkout', '#wccs_hide_checkout_after_first' );
+
+		// Slider sub-options are only relevant for the Slider layout; the bullet-style
+		// row additionally only when the chosen control shows bullets.
+		function wccsSyncLayout() {
+			var isSlider = 'slider' === $( '#wccs_card_layout' ).val();
+			var control  = $( '#wccs_slider_control' ).val();
+			var hasBullets = ( 'bullets' === control || 'both' === control );
+			$( '.wccs-slider-opt' ).toggle( isSlider );
+			$( '.wccs-bullet-opt' ).toggle( isSlider && hasBullets );
+		}
+		$( '#wccs_card_layout, #wccs_slider_control' ).on( 'change', wccsSyncLayout );
+		wccsSyncLayout();
 	} );
 } )( jQuery );

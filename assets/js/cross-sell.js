@@ -214,4 +214,208 @@
 		$btn.addClass( 'loading' );
 		addToCart( $btn, productId, quantity, false );
 	} );
+
+	/* ---------------------------------------------------------------------
+	 * Slider-Layout (card_layout = slider)
+	 * Horizontale, wisch-/ziehbare Karten-Reihe. Steuerung optional per
+	 * Pfeilen (seitliche Kreise) und/oder Bullets (Punkte darunter). Wisch/
+	 * Drag funktioniert immer. Wird initial und nach jedem Mini-Cart-Fragment-
+	 * Refresh neu aufgesetzt (der Mini-Cart wird per AJAX komplett neu gerendert).
+	 * ------------------------------------------------------------------- */
+	function wccsScrollLeftFor( track, item ) {
+		return item.getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft;
+	}
+
+	function wccsInitSlider( slider ) {
+		if ( slider.getAttribute( 'data-wccs-slider-init' ) === '1' ) {
+			return;
+		}
+		slider.setAttribute( 'data-wccs-slider-init', '1' );
+
+		var track = slider.querySelector( '.wccs-items' );
+		if ( ! track ) {
+			return;
+		}
+		var items   = track.querySelectorAll( '.wccs-item' );
+		var prevBtn = slider.querySelector( '.wccs-slider-prev' );
+		var nextBtn = slider.querySelector( '.wccs-slider-next' );
+		var bulletsBox = slider.nextElementSibling && slider.nextElementSibling.classList.contains( 'wccs-slider-bullets' )
+			? slider.nextElementSibling
+			: null;
+
+		// Schrittweite = Abstand der ersten beiden Karten (inkl. Gap); Fallback: Kartenbreite.
+		function stepWidth() {
+			if ( items.length > 1 ) {
+				return Math.round( items[ 1 ].getBoundingClientRect().left - items[ 0 ].getBoundingClientRect().left );
+			}
+			return items.length ? Math.round( items[ 0 ].getBoundingClientRect().width ) : track.clientWidth;
+		}
+
+		function isScrollable() {
+			return track.scrollWidth - track.clientWidth > 2;
+		}
+
+		// Bullets: einen Punkt pro Karte erzeugen. Bewusst NICHT an isScrollable()
+		// gekoppelt — beim ersten Init ist der Mini-Cart oft display:none (Breite 0,
+		// „nicht scrollbar"), sonst würden nie Bullets gebaut und das Init-Flag würde
+		// den Nachbau beim Öffnen verhindern. Sichtbarkeit steuert updateControls().
+		var bullets = [];
+		if ( bulletsBox ) {
+			bulletsBox.innerHTML = '';
+			bullets = [];
+			if ( items.length > 1 ) {
+				for ( var b = 0; b < items.length; b++ ) {
+					var dot = document.createElement( 'button' );
+					dot.type = 'button';
+					dot.className = 'wccs-bullet' + ( b === 0 ? ' is-active' : '' );
+					dot.setAttribute( 'aria-label', String( b + 1 ) );
+					( function ( idx ) {
+						dot.addEventListener( 'click', function () {
+							track.scrollTo( { left: wccsScrollLeftFor( track, items[ idx ] ), behavior: 'smooth' } );
+						} );
+					} )( b );
+					bulletsBox.appendChild( dot );
+					bullets.push( dot );
+				}
+			}
+		}
+
+		function activeIndex() {
+			var step = stepWidth() || 1;
+			var idx  = Math.round( track.scrollLeft / step );
+			if ( idx < 0 ) { idx = 0; }
+			if ( idx > items.length - 1 ) { idx = items.length - 1; }
+			return idx;
+		}
+
+		function updateControls() {
+			// clientWidth 0 = Container (noch) versteckt → Zustand nicht neu bewerten,
+			// sonst würden Bullets/Pfeile fälschlich als „nicht scrollbar" ausgeblendet.
+			// Beim Öffnen feuert der ResizeObserver und ruft updateControls erneut.
+			if ( track.clientWidth === 0 ) {
+				return;
+			}
+			var scrollable = isScrollable();
+			if ( bulletsBox ) {
+				bulletsBox.style.display = ( scrollable && bullets.length ) ? '' : 'none';
+			}
+			if ( prevBtn ) {
+				prevBtn.classList.toggle( 'is-disabled', ! scrollable || track.scrollLeft <= 2 );
+			}
+			if ( nextBtn ) {
+				nextBtn.classList.toggle( 'is-disabled', ! scrollable || track.scrollLeft >= ( track.scrollWidth - track.clientWidth - 2 ) );
+			}
+			if ( bullets.length ) {
+				var active = activeIndex();
+				for ( var i = 0; i < bullets.length; i++ ) {
+					bullets[ i ].classList.toggle( 'is-active', i === active );
+				}
+			}
+		}
+
+		if ( prevBtn ) {
+			prevBtn.addEventListener( 'click', function () {
+				track.scrollBy( { left: -stepWidth(), behavior: 'smooth' } );
+			} );
+		}
+		if ( nextBtn ) {
+			nextBtn.addEventListener( 'click', function () {
+				track.scrollBy( { left: stepWidth(), behavior: 'smooth' } );
+			} );
+		}
+
+		// Scroll-Sync (throttled per rAF).
+		var ticking = false;
+		track.addEventListener( 'scroll', function () {
+			if ( ticking ) { return; }
+			ticking = true;
+			window.requestAnimationFrame( function () {
+				updateControls();
+				ticking = false;
+			} );
+		}, { passive: true } );
+
+		// Drag-to-scroll via Pointer Events. Bewegung > Schwelle unterdrückt den
+		// darauffolgenden Klick (sonst würde ein Zieh-Ende einen Link/Button auslösen).
+		var dragging = false, moved = false, startX = 0, startScroll = 0;
+		track.addEventListener( 'pointerdown', function ( e ) {
+			if ( e.pointerType === 'mouse' && e.button !== 0 ) { return; }
+			dragging = true;
+			moved = false;
+			startX = e.clientX;
+			startScroll = track.scrollLeft;
+		} );
+		track.addEventListener( 'pointermove', function ( e ) {
+			if ( ! dragging ) { return; }
+			var dx = e.clientX - startX;
+			if ( Math.abs( dx ) > 4 ) {
+				if ( ! moved ) {
+					moved = true;
+					track.classList.add( 'wccs-dragging' );
+					if ( track.setPointerCapture ) {
+						try { track.setPointerCapture( e.pointerId ); } catch ( err ) {}
+					}
+				}
+				track.scrollLeft = startScroll - dx;
+			}
+		} );
+		function endDrag() {
+			if ( ! dragging ) { return; }
+			dragging = false;
+			if ( moved ) {
+				// Klick nach echtem Drag unterdrücken.
+				var kill = function ( ev ) {
+					ev.preventDefault();
+					ev.stopPropagation();
+					track.removeEventListener( 'click', kill, true );
+				};
+				track.addEventListener( 'click', kill, true );
+			}
+			track.classList.remove( 'wccs-dragging' );
+		}
+		track.addEventListener( 'pointerup', endDrag );
+		track.addEventListener( 'pointercancel', endDrag );
+		track.addEventListener( 'pointerleave', endDrag );
+
+		// Der Mini-Cart wird oft versteckt (Breite 0) initialisiert und erst beim
+		// Öffnen sichtbar. Ein ResizeObserver auf dem Track feuert bei 0→Breite (und
+		// bei Fensteränderung) → dann Zustand (Bullet-Sichtbarkeit/aktiv, Pfeile) neu
+		// berechnen. So erscheinen Bullets zuverlässig, auch nach Reload.
+		if ( typeof window.ResizeObserver === 'function' ) {
+			var ro = new window.ResizeObserver( function () {
+				window.requestAnimationFrame( updateControls );
+			} );
+			ro.observe( track );
+		}
+
+		// Nur noch eine Karte übrig → auf volle Breite. Die Klasse erst nach dem
+		// ersten Layout (doppeltes rAF) setzen, damit der flex-grow-Übergang von der
+		// ~82 %-Basis auf 100 % sichtbar abspielt (dezente Animation nach dem
+		// Hinzufügen der vorletzten Karte).
+		if ( items.length === 1 ) {
+			window.requestAnimationFrame( function () {
+				window.requestAnimationFrame( function () {
+					track.classList.add( 'wccs-single' );
+				} );
+			} );
+		} else {
+			track.classList.remove( 'wccs-single' );
+		}
+
+		updateControls();
+	}
+
+	function wccsInitSliders() {
+		var sliders = document.querySelectorAll( '.wccs-layout-slider .wccs-slider' );
+		for ( var i = 0; i < sliders.length; i++ ) {
+			wccsInitSlider( sliders[ i ] );
+		}
+	}
+
+	$( wccsInitSliders );
+	$( document.body ).on( 'wc_fragments_refreshed added_to_cart wc_fragments_loaded updated_wc_div updated_checkout', function () {
+		// Der Mini-Cart/Checkout wird per AJAX neu gerendert → neue DOM-Knoten
+		// (ohne Init-Flag) neu aufsetzen.
+		wccsInitSliders();
+	} );
 } )( jQuery );

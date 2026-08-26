@@ -74,6 +74,22 @@ class WCCS_Plugin {
 			WCCS_VERSION
 		);
 
+		// Optionale Button-Hintergrundfarbe (leer = Theme-Standard). Ist ein Wert
+		// gesetzt, überschreibt ein kleines Inline-CSS Hintergrund + Rahmen, wählt eine
+		// kontrastierende Textfarbe (schwarz/weiß) und dunkelt den Hover leicht ab.
+		$wccs_btn_bg = sanitize_hex_color( (string) WCCS_Settings::get( 'button_bg_color' ) );
+		if ( $wccs_btn_bg ) {
+			$wccs_btn_txt   = self::contrast_color( $wccs_btn_bg );
+			$wccs_btn_hover = self::darken_color( $wccs_btn_bg, 12 );
+			wp_add_inline_style( 'wccs-style', sprintf(
+				'.wccs-wrap .wccs-item .wccs-add-to-cart{background-color:%1$s;background-image:none;border-color:%1$s;color:%2$s;}'
+				. '.wccs-wrap .wccs-item .wccs-add-to-cart:hover,.wccs-wrap .wccs-item .wccs-add-to-cart:focus{background-color:%3$s;border-color:%3$s;color:%2$s;}',
+				$wccs_btn_bg,
+				$wccs_btn_txt,
+				$wccs_btn_hover
+			) );
+		}
+
 		wp_enqueue_script(
 			'wccs-script',
 			WCCS_URL . 'assets/js/cross-sell.js',
@@ -92,6 +108,33 @@ class WCCS_Plugin {
 			'excludePrefetch'      => $exclude_prefetch,
 			'prefetchExcludePaths' => $prefetch_paths,
 		) );
+	}
+
+	/** Hex (#rgb oder #rrggbb) → array( r, g, b ). */
+	private static function hex_to_rgb( $hex ) {
+		$hex = ltrim( (string) $hex, '#' );
+		if ( 3 === strlen( $hex ) ) {
+			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+		}
+		return array(
+			hexdec( substr( $hex, 0, 2 ) ),
+			hexdec( substr( $hex, 2, 2 ) ),
+			hexdec( substr( $hex, 4, 2 ) ),
+		);
+	}
+
+	/** Kontrastierende Textfarbe (dunkel/hell) zur gegebenen Hintergrundfarbe. */
+	private static function contrast_color( $hex ) {
+		list( $r, $g, $b ) = self::hex_to_rgb( $hex );
+		$luminance = ( 0.2126 * $r + 0.7152 * $g + 0.0722 * $b ) / 255;
+		return $luminance > 0.6 ? '#111111' : '#ffffff';
+	}
+
+	/** Dunkelt eine Hex-Farbe um $percent Prozent ab. */
+	private static function darken_color( $hex, $percent ) {
+		list( $r, $g, $b ) = self::hex_to_rgb( $hex );
+		$f = max( 0, 1 - ( (float) $percent / 100 ) );
+		return sprintf( '#%02x%02x%02x', (int) round( $r * $f ), (int) round( $g * $f ), (int) round( $b * $f ) );
 	}
 
 	/**

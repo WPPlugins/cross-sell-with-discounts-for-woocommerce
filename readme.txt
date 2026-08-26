@@ -4,7 +4,7 @@ Tags: cross-sell, upsell, discount, woocommerce, cart
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.13.2
+Stable tag: 1.13.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -79,6 +79,12 @@ That is provided by the optional Pro add-on (role-based discounts, per role, wit
 
 == Changelog ==
 
+= 1.13.3 =
+* New: "Slider" layout for cross-sell suggestions — a horizontal, swipeable and draggable row of cards.
+* New: Slider navigation — choose bullets (classic dots, short lines, or pill), side arrows, both, or swipe/drag only.
+* New: Optional background color for the "Add to cart" button, with automatic text contrast and hover shade.
+* Improved: CSS and JavaScript optimizations for the cross-sell suggestions.
+
 = 1.13.2 =
 * New: The per-category "Max. suggestions" limit can now be set up to 20 (previously capped at 3).
 * Improved: Clearer settings labels and descriptions (cache suggestions, add-to-cart button, prefetch), with consistent "Cross-Sell suggestions" wording.
@@ -98,6 +104,9 @@ That is provided by the optional Pro add-on (role-based discounts, per role, wit
 * Global heading, query caching with automatic invalidation, and a diagnostics tab.
 
 == Upgrade Notice ==
+
+= 1.13.3 =
+New slider layout for cross-sell suggestions, plus an optional button color.
 
 = 1.13.2 =
 Higher per-category suggestion limit (up to 20) and clearer settings wording.
