@@ -55,13 +55,22 @@
 		// Slider sub-options are only relevant for the Slider layout; the bullet-style
 		// row additionally only when the chosen control shows bullets.
 		function wccsSyncLayout() {
-			var isSlider = 'slider' === $( '#wccs_card_layout' ).val();
+			var layout   = $( '#wccs_card_layout' ).val();
+			var isSlider = 'slider' === layout;
+			var isGrid   = 'grid' === layout;
 			var control  = $( '#wccs_slider_control' ).val();
 			var hasBullets = ( 'bullets' === control || 'both' === control );
+			// „Overlay style" gilt nur fürs 3:4-Format; die Panel-Felder nur zusätzlich
+			// bei Overlay „Solid bar".
+			var is34     = isGrid && '3:4' === $( '#wccs_grid_image_ratio' ).val();
+			var isPanel  = is34 && 'panel' === $( '#wccs_grid_overlay_style' ).val();
 			$( '.wccs-slider-opt' ).toggle( isSlider );
 			$( '.wccs-bullet-opt' ).toggle( isSlider && hasBullets );
+			$( '.wccs-grid-opt' ).toggle( isGrid );
+			$( '.wccs-ratio34-opt' ).toggle( is34 );
+			$( '.wccs-panel-opt' ).toggle( isPanel );
 		}
-		$( '#wccs_card_layout, #wccs_slider_control' ).on( 'change', wccsSyncLayout );
+		$( '#wccs_card_layout, #wccs_slider_control, #wccs_grid_overlay_style, #wccs_grid_image_ratio' ).on( 'change', wccsSyncLayout );
 		wccsSyncLayout();
 	} );
 } )( jQuery );

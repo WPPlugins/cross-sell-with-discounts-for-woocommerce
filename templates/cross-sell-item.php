@@ -18,6 +18,7 @@ $wccs_btn_label      = trim( (string) WCCS_Settings::get( 'button_label' ) );
 $wccs_btn_label      = $wccs_btn_label !== '' ? $wccs_btn_label : __( 'Add to cart', 'cross-sell-with-discounts-for-woocommerce' );
 $wccs_btn_icon       = (string) WCCS_Settings::get( 'button_icon_url' );
 $wccs_btn_icon_only  = (bool) WCCS_Settings::get( 'button_icon_only' ) && $wccs_btn_icon !== '';
+$wccs_show_qty       = (bool) WCCS_Settings::get( 'show_quantity' );
 
 $wccs_short_desc = get_post_meta( $product->get_id(), WCCS_Plugin::META_SHORT_DESC, true );
 
@@ -85,6 +86,7 @@ if ( $wccs_btn_icon_only ) {
 	</div>
 
 	<div class="wccs-actions">
+		<?php if ( $wccs_show_qty ) : ?>
 		<div class="wccs-quantity">
 			<input type="button" value="-" class="wccs-qty-minus" tabindex="-1" aria-label="<?php esc_attr_e( 'Decrease quantity', 'cross-sell-with-discounts-for-woocommerce' ); ?>" />
 			<input type="number"
@@ -98,6 +100,7 @@ if ( $wccs_btn_icon_only ) {
 				   aria-label="<?php esc_attr_e( 'Quantity', 'cross-sell-with-discounts-for-woocommerce' ); ?>" />
 			<input type="button" value="+" class="wccs-qty-plus" tabindex="-1" aria-label="<?php esc_attr_e( 'Increase quantity', 'cross-sell-with-discounts-for-woocommerce' ); ?>" />
 		</div>
+		<?php endif; ?>
 
 		<button type="button"
 				class="button wccs-add-to-cart<?php echo $wccs_btn_icon_only ? esc_attr( ' wccs-add-to-cart--icon-only' ) : ''; ?>"

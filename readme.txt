@@ -2,13 +2,13 @@
 Contributors: sergej7
 Tags: cross-sell, upsell, discount, woocommerce, cart
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.13.3
+Stable tag: 1.14.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Category-based cross-sell suggestions with an optional discount and badge in the mini-cart, cart, and checkout. Theme-neutral.
+Category-based cross-sell suggestions with optional discounts and badges in the mini-cart, cart, and checkout — as a list, slider, or grid.
 
 == Description ==
 
@@ -24,6 +24,9 @@ The plugin is **theme-neutral**: it uses the standard WooCommerce mini-cart hook
 * Optional automatic discount per product (0–100 %), shown with a struck-through original price and a savings badge.
 * One-click "add to cart" without a page reload (AJAX), including in the block checkout (Store API).
 * Suggestions in the mini-cart, on the cart page, and at checkout — each location can be toggled on or off individually.
+* Three display layouts: a stacked **list**, a horizontal **slider** (swipe/drag, with dots or arrow controls), or a responsive **grid** with a per-location maximum column count and automatic card widths for any theme.
+* Grid image format — landscape 4:3, square 1:1, or portrait 3:4 (full-tile image with the title, price and controls overlaid), with overlay styles for the portrait format: soft gradient, frosted reveal-on-hover, or a solid bar with adjustable colour and opacity.
+* Optional quantity selector, an "add to cart" button with a custom label, icon, icon-only mode, and colour.
 * Per-page rule to hide suggestions once a cross-sell product is already in the cart.
 * A global heading above the suggestions, plus per-product short description, image, and link options.
 * Works with the classic **and** the block-based cart/checkout.
@@ -54,6 +57,10 @@ A separate **Pro** add-on adds role-based discounts: give individual user roles 
 
 Yes. The plugin uses the standard WooCommerce mini-cart hook and works with common themes such as Storefront, Astra, and Kadence. For themes without a matching mini-cart hook or for block themes, use the `[wccs_cross_sell]` shortcode or the "Cross-Sell Suggestions" block. A dedicated adapter keeps full Flatsome compatibility.
 
+= Can I change how the suggestions look? =
+
+Yes. Under **WooCommerce → Cross-Sell → Layout** you can choose a stacked list, a horizontal slider (with dots or arrow controls), or a responsive grid. For the grid you set the maximum columns per location (mini-cart, cart, checkout) and an image format (landscape 4:3, square 1:1, or portrait 3:4); card widths are calculated automatically for your theme. You can also set the heading, the add-to-cart button label/icon/colour, and show or hide the quantity selector.
+
 = Does it support the block-based cart and checkout? =
 
 Yes. Suggestions are rendered after the checkout block (hydration-safe), and adding a product refreshes the Store API cart and totals without a page reload.
@@ -76,8 +83,18 @@ That is provided by the optional Pro add-on (role-based discounts, per role, wit
 2. Per-product Cross-Selling settings (discount, priority, trigger categories).
 3. Global display and display-rule settings under WooCommerce → Cross-Sell.
 4. Status / diagnostics tab with the preview simulation.
+5. Grid layout with responsive columns on the cart page.
+6. Portrait 3:4 grid tiles with the frosted reveal-on-hover overlay.
+7. Layout settings — list, slider, or grid, with columns, image format, and overlay style.
 
 == Changelog ==
+
+= 1.14.0 =
+* New: "Grid" layout for cross-sell suggestions — responsive columns with a per-location maximum (mini-cart, cart, checkout). Card widths are calculated automatically for any theme width; a single suggestion fills the full width, and very narrow areas fall back to a compact horizontal card.
+* New: Image format for grid tiles — landscape 4:3, square 1:1, or portrait 3:4 (full-tile image with the title, price and controls overlaid).
+* New: Overlay style for the 3:4 format — soft gradient, frosted (reveal on hover, with a subtle image zoom), or a solid bar with adjustable color and opacity; text contrast is handled automatically.
+* New: Option to show or hide the quantity selector on each suggestion.
+* Improvement: CSS and JavaScript optimizations for the cross-sell suggestions.
 
 = 1.13.3 =
 * New: "Slider" layout for cross-sell suggestions — a horizontal, swipeable and draggable row of cards.
@@ -104,6 +121,9 @@ That is provided by the optional Pro add-on (role-based discounts, per role, wit
 * Global heading, query caching with automatic invalidation, and a diagnostics tab.
 
 == Upgrade Notice ==
+
+= 1.14.0 =
+New Grid layout with image formats and overlay styles for cross-sell suggestions.
 
 = 1.13.3 =
 New slider layout for cross-sell suggestions, plus an optional button color.

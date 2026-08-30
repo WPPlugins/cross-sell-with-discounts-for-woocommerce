@@ -18,6 +18,14 @@ class WCCS_Settings {
 		'card_layout'                  => 'list',
 		'slider_control'               => 'bullets',
 		'slider_bullet_style'          => 'dots',
+		'grid_cols_minicart'           => 2,
+		'grid_cols_cart'               => 3,
+		'grid_cols_checkout'           => 2,
+		'grid_image_ratio'             => '1:1',
+		'grid_overlay_style'           => 'blur',
+		'grid_panel_color'             => '#000000',
+		'grid_panel_opacity'           => 85,
+		'show_quantity'                => 1,
 		'display_minicart'             => 1,
 		'display_cart'                 => 0,
 		'display_checkout'             => 1,
@@ -48,8 +56,13 @@ class WCCS_Settings {
 		}
 		wp_enqueue_media();
 		wp_enqueue_style( 'wp-color-picker' );
-		wp_enqueue_style( 'wccs-admin', WCCS_URL . 'assets/css/wccs-admin.css', array(), WCCS_VERSION );
-		wp_enqueue_script( 'wccs-admin-settings', WCCS_URL . 'assets/js/wccs-admin-settings.js', array( 'jquery', 'wp-color-picker' ), WCCS_VERSION, true );
+		// filemtime-Versionierung → Cache bricht bei jeder Asset-Änderung automatisch.
+		$css_file = WCCS_PATH . 'assets/css/wccs-admin.css';
+		$js_file  = WCCS_PATH . 'assets/js/wccs-admin-settings.js';
+		$css_ver  = file_exists( $css_file ) ? filemtime( $css_file ) : WCCS_VERSION;
+		$js_ver   = file_exists( $js_file ) ? filemtime( $js_file ) : WCCS_VERSION;
+		wp_enqueue_style( 'wccs-admin', WCCS_URL . 'assets/css/wccs-admin.css', array(), $css_ver );
+		wp_enqueue_script( 'wccs-admin-settings', WCCS_URL . 'assets/js/wccs-admin-settings.js', array( 'jquery', 'wp-color-picker' ), $js_ver, true );
 		wp_localize_script( 'wccs-admin-settings', 'wccsSettings', array(
 			'chooseIcon' => __( 'Choose icon', 'cross-sell-with-discounts-for-woocommerce' ),
 			'apply'      => __( 'Apply', 'cross-sell-with-discounts-for-woocommerce' ),
@@ -104,9 +117,17 @@ class WCCS_Settings {
 			'button_icon_url'           => isset( $in['button_icon_url'] ) ? esc_url_raw( $in['button_icon_url'] ) : '',
 			'button_icon_only'          => ! empty( $in['button_icon_only'] ) ? 1 : 0,
 			'button_bg_color'           => isset( $in['button_bg_color'] ) ? (string) sanitize_hex_color( $in['button_bg_color'] ) : '',
-			'card_layout'               => in_array( isset( $in['card_layout'] ) ? $in['card_layout'] : '', array( 'list', 'slider' ), true ) ? $in['card_layout'] : 'list',
+			'card_layout'               => in_array( isset( $in['card_layout'] ) ? $in['card_layout'] : '', array( 'list', 'slider', 'grid' ), true ) ? $in['card_layout'] : 'list',
 			'slider_control'            => in_array( isset( $in['slider_control'] ) ? $in['slider_control'] : '', array( 'bullets', 'arrows', 'both', 'none' ), true ) ? $in['slider_control'] : 'bullets',
 			'slider_bullet_style'       => in_array( isset( $in['slider_bullet_style'] ) ? $in['slider_bullet_style'] : '', array( 'dots', 'lines', 'pill' ), true ) ? $in['slider_bullet_style'] : 'dots',
+			'grid_cols_minicart'        => in_array( (int) ( isset( $in['grid_cols_minicart'] ) ? $in['grid_cols_minicart'] : 0 ), array( 2, 3 ), true ) ? (int) $in['grid_cols_minicart'] : 2,
+			'grid_cols_cart'            => in_array( (int) ( isset( $in['grid_cols_cart'] ) ? $in['grid_cols_cart'] : 0 ), array( 2, 3 ), true ) ? (int) $in['grid_cols_cart'] : 3,
+			'grid_cols_checkout'        => in_array( (int) ( isset( $in['grid_cols_checkout'] ) ? $in['grid_cols_checkout'] : 0 ), array( 2, 3 ), true ) ? (int) $in['grid_cols_checkout'] : 2,
+			'grid_image_ratio'          => in_array( isset( $in['grid_image_ratio'] ) ? $in['grid_image_ratio'] : '', array( '4:3', '1:1', '3:4' ), true ) ? $in['grid_image_ratio'] : '1:1',
+			'grid_overlay_style'        => in_array( isset( $in['grid_overlay_style'] ) ? $in['grid_overlay_style'] : '', array( 'gradient', 'blur', 'panel' ), true ) ? $in['grid_overlay_style'] : 'blur',
+			'grid_panel_color'          => ( isset( $in['grid_panel_color'] ) && sanitize_hex_color( $in['grid_panel_color'] ) ) ? sanitize_hex_color( $in['grid_panel_color'] ) : '#000000',
+			'grid_panel_opacity'        => isset( $in['grid_panel_opacity'] ) ? max( 0, min( 100, (int) $in['grid_panel_opacity'] ) ) : 85,
+			'show_quantity'             => ! empty( $in['show_quantity'] ) ? 1 : 0,
 			'display_minicart'          => ! empty( $in['display_minicart'] ) ? 1 : 0,
 			'display_cart'              => ! empty( $in['display_cart'] ) ? 1 : 0,
 			'display_checkout'          => ! empty( $in['display_checkout'] ) ? 1 : 0,
@@ -294,6 +315,14 @@ class WCCS_Settings {
 		$button_bg_color           = (string) self::get( 'button_bg_color' );
 		$card_layout               = (string) self::get( 'card_layout' );
 		$slider_control            = (string) self::get( 'slider_control' );
+		$grid_cols_minicart        = (int) self::get( 'grid_cols_minicart' );
+		$grid_cols_cart            = (int) self::get( 'grid_cols_cart' );
+		$grid_cols_checkout        = (int) self::get( 'grid_cols_checkout' );
+		$grid_image_ratio          = (string) self::get( 'grid_image_ratio' );
+		$grid_overlay_style        = (string) self::get( 'grid_overlay_style' );
+		$grid_panel_color          = (string) self::get( 'grid_panel_color' );
+		$grid_panel_opacity        = (int) self::get( 'grid_panel_opacity' );
+		$show_quantity             = (int) self::get( 'show_quantity' );
 		$slider_bullet_style       = (string) self::get( 'slider_bullet_style' );
 		$display_minicart          = (int) self::get( 'display_minicart' );
 		$display_cart              = (int) self::get( 'display_cart' );
@@ -363,6 +392,17 @@ class WCCS_Settings {
 							<p class="wccs-desc"><?php esc_html_e( 'Disable if the image should not be clickable (no click to the product page).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 						</div>
 					</div>
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Show quantity selector', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<label class="wccs-switch">
+								<input type="checkbox" name="wccs[show_quantity]" value="1" <?php checked( $show_quantity, 1 ); ?> />
+								<span class="wccs-track"></span>
+								<span><?php esc_html_e( 'Show the quantity (+/-) selector on each suggestion', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+							</label>
+							<p class="wccs-desc"><?php esc_html_e( 'Disable to hide the quantity selector; the add-to-cart button then always adds one item. Applies to all layouts.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
 				</div>
 			</div>
 
@@ -381,8 +421,9 @@ class WCCS_Settings {
 							<select id="wccs_card_layout" name="wccs[card_layout]">
 								<option value="list" <?php selected( $card_layout, 'list' ); ?>><?php esc_html_e( 'List (stacked)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
 								<option value="slider" <?php selected( $card_layout, 'slider' ); ?>><?php esc_html_e( 'Slider (horizontal, swipeable)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="grid" <?php selected( $card_layout, 'grid' ); ?>><?php esc_html_e( 'Grid (responsive columns)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
 							</select>
-							<p class="wccs-desc"><?php esc_html_e( 'List shows the suggestions stacked. Slider shows them in a horizontal, swipeable/draggable row.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+							<p class="wccs-desc"><?php esc_html_e( 'List shows the suggestions stacked. Slider shows them in a horizontal, swipeable/draggable row. Grid arranges them in responsive columns (card widths are calculated automatically for each location).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 						</div>
 					</div>
 					<div class="wccs-field wccs-slider-opt">
@@ -406,6 +447,72 @@ class WCCS_Settings {
 								<option value="pill" <?php selected( $slider_bullet_style, 'pill' ); ?>><?php esc_html_e( 'Pill (active expands)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
 							</select>
 							<p class="wccs-desc"><?php esc_html_e( 'Visual style of the bullet indicators below the slider.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field wccs-grid-opt">
+						<label class="wccs-flabel" for="wccs_grid_cols_minicart"><?php esc_html_e( 'Max. columns — mini-cart', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<select id="wccs_grid_cols_minicart" name="wccs[grid_cols_minicart]">
+								<option value="2" <?php selected( $grid_cols_minicart, 2 ); ?>><?php esc_html_e( 'Up to 2 columns', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="3" <?php selected( $grid_cols_minicart, 3 ); ?>><?php esc_html_e( 'Up to 3 columns', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+							</select>
+							<p class="wccs-desc"><?php esc_html_e( 'Maximum grid columns in the mini-cart. Fewer suggestions or narrow themes automatically use fewer columns; a single suggestion fills the full width.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field wccs-grid-opt">
+						<label class="wccs-flabel" for="wccs_grid_cols_cart"><?php esc_html_e( 'Max. columns — cart page', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<select id="wccs_grid_cols_cart" name="wccs[grid_cols_cart]">
+								<option value="2" <?php selected( $grid_cols_cart, 2 ); ?>><?php esc_html_e( 'Up to 2 columns', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="3" <?php selected( $grid_cols_cart, 3 ); ?>><?php esc_html_e( 'Up to 3 columns', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+							</select>
+							<p class="wccs-desc"><?php esc_html_e( 'Maximum grid columns on the cart page, which is usually the widest area (3 columns recommended).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field wccs-grid-opt">
+						<label class="wccs-flabel" for="wccs_grid_cols_checkout"><?php esc_html_e( 'Max. columns — checkout', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<select id="wccs_grid_cols_checkout" name="wccs[grid_cols_checkout]">
+								<option value="2" <?php selected( $grid_cols_checkout, 2 ); ?>><?php esc_html_e( 'Up to 2 columns', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="3" <?php selected( $grid_cols_checkout, 3 ); ?>><?php esc_html_e( 'Up to 3 columns', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+							</select>
+							<p class="wccs-desc"><?php esc_html_e( 'Maximum grid columns at checkout.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field wccs-grid-opt">
+						<label class="wccs-flabel" for="wccs_grid_image_ratio"><?php esc_html_e( 'Image format (grid tiles)', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<select id="wccs_grid_image_ratio" name="wccs[grid_image_ratio]">
+								<option value="4:3" <?php selected( $grid_image_ratio, '4:3' ); ?>><?php esc_html_e( 'Landscape 4:3 (image on top)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="1:1" <?php selected( $grid_image_ratio, '1:1' ); ?>><?php esc_html_e( 'Square 1:1 (image on top)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="3:4" <?php selected( $grid_image_ratio, '3:4' ); ?>><?php esc_html_e( 'Portrait 3:4 (full-tile image, overlaid controls)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+							</select>
+							<p class="wccs-desc"><?php esc_html_e( 'Aspect ratio of the product image in the grid tiles. The image is shown edge-to-edge (may be cropped to fill). With 3:4 the image fills the whole tile and the title, price and controls are overlaid on top of it.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field wccs-ratio34-opt">
+						<label class="wccs-flabel" for="wccs_grid_overlay_style"><?php esc_html_e( 'Overlay style', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<select id="wccs_grid_overlay_style" name="wccs[grid_overlay_style]">
+								<option value="gradient" <?php selected( $grid_overlay_style, 'gradient' ); ?>><?php esc_html_e( 'Soft gradient — always visible', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="blur" <?php selected( $grid_overlay_style, 'blur' ); ?>><?php esc_html_e( 'Frosted — reveal on hover (recommended)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="panel" <?php selected( $grid_overlay_style, 'panel' ); ?>><?php esc_html_e( 'Solid bar — always visible', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+							</select>
+							<p class="wccs-desc"><?php esc_html_e( 'How the title, price and controls stay readable on the full-tile image. "Frosted — reveal on hover" shows just the image, badges and add-to-cart button at rest; on hover a frosted layer plus title, price and quantity appear (on touch devices they stay visible).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field wccs-panel-opt">
+						<label class="wccs-flabel" for="wccs_grid_panel_color"><?php esc_html_e( 'Solid bar — color', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<input type="text" id="wccs_grid_panel_color" name="wccs[grid_panel_color]" value="<?php echo esc_attr( $grid_panel_color ); ?>" class="wccs-color-field" data-default-color="#000000" />
+							<p class="wccs-desc"><?php esc_html_e( 'Fill color of the solid bar (only for overlay style "Solid bar").', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field wccs-panel-opt">
+						<label class="wccs-flabel" for="wccs_grid_panel_opacity"><?php esc_html_e( 'Solid bar — opacity (%)', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<input type="number" id="wccs_grid_panel_opacity" name="wccs[grid_panel_opacity]" value="<?php echo esc_attr( $grid_panel_opacity ); ?>" min="0" max="100" step="5" class="small-text" />
+							<p class="wccs-desc"><?php esc_html_e( 'Opacity of the solid bar from 0 (fully transparent) to 100 (fully opaque).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 						</div>
 					</div>
 				</div>
@@ -456,7 +563,7 @@ class WCCS_Settings {
 								<span class="wccs-track"></span>
 								<span><?php esc_html_e( 'Hide the button text — show only the icon', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
 							</label>
-							<p class="wccs-desc"><?php esc_html_e( 'Requires a configured icon.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+							<p class="wccs-desc"><?php esc_html_e( 'Requires a configured icon (above). Applies everywhere — all layouts (list, slider, grid) and all locations (mini-cart, cart page, checkout): off shows the button text, on shows only the icon. In the grid layout the icon button sits inline next to the quantity selector.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 						</div>
 					</div>
 					<div class="wccs-field">

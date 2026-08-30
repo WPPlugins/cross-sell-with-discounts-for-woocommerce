@@ -12,6 +12,19 @@
 	margin: 12px 0;
 	padding: 10px 0;
 	border-top: 1px solid rgba(0, 0, 0, 0.08);
+	/* Auf die volle (definite) Breite des Anzeige-Containers strecken. Wichtig für
+	   das Grid-/Slider-Layout: Mini-Cart-Dropdowns betten unser Widget oft in einen
+	   Flex-/schrumpfenden Kontext ein — ohne Streckung bekäme das Grid eine
+	   „unbestimmte" Breite und würde auf 1 Spalte kollabieren (auto-fit + 1fr). */
+	width: 100%;
+	max-width: 100%;
+	align-self: stretch;
+	box-sizing: border-box;
+}
+
+.wccs-section {
+	width: 100%;
+	box-sizing: border-box;
 }
 
 .wccs-section + .wccs-section {
@@ -37,6 +50,8 @@
 	list-style: none;
 	margin: 0;
 	padding: 0;
+	width: 100%;
+	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
@@ -529,4 +544,349 @@ a.wccs-item-title:hover {
 
 .wccs-bullets-pill .wccs-bullet.is-active {
 	width: 22px;
+}
+
+/* ===========================================================================
+   Grid-Layout (card_layout = grid) — ZWEI ZUSTÄNDE, per JS umgeschaltet
+   (wccsInitGrids in cross-sell.js). Grund: In manchen Theme-Mini-Carts hat der
+   Anzeige-Container eine „unbestimmte" Breite; ein reines CSS-auto-fit-Grid würde
+   dort auf 1 Spalte kollabieren und sich am Bild aufblähen. Deshalb misst JS die
+   verfügbare Breite und setzt Klassen:
+   - Genug Breite für >= 2 Spalten: .wccs-grid-on + .wccs-grid-cols-N
+       -> echtes N-Spalten-Raster mit quadratischen Kachel-Karten.
+   - Nur 1 Spalte (schmal ODER Breite nicht ermittelbar): KEINE Klasse
+       -> Karten bleiben im horizontalen „stacked"-Layout (Bild links, kompakt,
+          Höhe < Breite) — sieht bei jedem Theme/jeder Breite sauber aus.
+   Selektoren am Dateiende → gewinnen bei Spezifitäts-Gleichstand gegen die
+   Kontext-Regeln (checkout/cart).
+   =========================================================================== */
+
+/* Spalten-Raster (nur wenn JS genügend Breite ermittelt hat). */
+.wccs-layout-grid.wccs-grid-cols-2 .wccs-items,
+.wccs-layout-grid.wccs-grid-cols-3 .wccs-items {
+	display: grid;
+	gap: 10px;
+}
+
+.wccs-layout-grid.wccs-grid-cols-2 .wccs-items {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.wccs-layout-grid.wccs-grid-cols-3 .wccs-items {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* --- Kachel-Karte (nur im aktiven Raster, >= 2 Spalten) --- */
+.wccs-layout-grid.wccs-grid-on .wccs-item {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 6px;
+	padding: 0;          /* randlos: Bild bündig an Ober-/Seitenkanten */
+	text-align: center;
+	overflow: hidden;    /* Bild an die abgerundeten Kartenecken beschneiden */
+}
+
+/* Bild randlos über die volle Kartenbreite; Seitenverhältnis kommt aus der
+   Format-Klasse (.wccs-gridimg-43 / -11 / -34). object-fit:cover füllt die Fläche
+   randlos (beschneidet bei Bedarf). */
+.wccs-layout-grid.wccs-grid-on .wccs-item-image {
+	flex: none;
+	width: 100%;
+	position: relative;   /* Anker; Höhe kommt aus aspect-ratio der Format-Klasse */
+	margin: 0;
+	overflow: hidden;
+}
+
+/* Bild absolut füllend → das <img> bestimmt NICHT die Box-Höhe, sonst würde in der
+   Flex-Spalte das natürliche Bildverhältnis das aspect-ratio überstimmen. */
+.wccs-layout-grid.wccs-grid-on .wccs-item-image img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	max-height: none;
+	object-fit: cover;
+	border-radius: 0;
+	display: block;
+}
+
+/* Rabatt-Badge oben LINKS, INNERHALB des Bildes (Karte clippt Überstände; Info-
+   Badge sitzt oben rechts → keine Überlappung). */
+.wccs-layout-grid.wccs-grid-on .wccs-badge {
+	top: 6px;
+	left: 6px;
+	right: auto;
+}
+
+.wccs-layout-grid.wccs-grid-on .wccs-item-body {
+	flex: none;
+	min-width: 0;
+	padding: 0 10px;
+}
+
+/* Titel auf 2 Zeilen begrenzen; Kurzbeschreibung im Kachel-Grid ausblenden. */
+.wccs-layout-grid.wccs-grid-on .wccs-item-title {
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.wccs-layout-grid.wccs-grid-on .wccs-item-desc {
+	display: none;
+}
+
+/* Aktionszeile unten bündig, INLINE: Menge +/- und Button in EINER Reihe. Der
+   kompakte Icon-Button (nur-Icon) passt neben +/-; ein Text-Button bricht sauber
+   in die nächste Zeile um (kein Überlauf). */
+.wccs-layout-grid.wccs-grid-on .wccs-item .wccs-actions {
+	position: static;
+	right: auto;
+	bottom: auto;
+	top: auto;
+	left: auto;
+	margin-top: auto;
+	padding: 0 10px 10px;
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+}
+
+.wccs-layout-grid.wccs-grid-on .wccs-item .wccs-add-to-cart {
+	width: auto;
+	justify-content: center;
+}
+
+/* Menge im Kachel-Grid kompakter, damit Menge + Icon-Button in schmalen Karten
+   zuverlässig nebeneinander passen. */
+.wccs-layout-grid.wccs-grid-on .wccs-item .wccs-quantity .wccs-qty-minus,
+.wccs-layout-grid.wccs-grid-on .wccs-item .wccs-quantity .wccs-qty-plus {
+	width: 22px;
+}
+
+.wccs-layout-grid.wccs-grid-on .wccs-item .wccs-quantity .wccs-qty-input {
+	width: 26px;
+}
+
+/* --- Bildformat der Kachel (nur aktives Grid) --- */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-43 .wccs-item-image {
+	aspect-ratio: 4 / 3;
+}
+
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-11 .wccs-item-image {
+	aspect-ratio: 1 / 1;
+}
+
+/* --- 3:4 „kartenfüllend": Bild füllt die ganze Karte, Titel/Preis/Menge/Button
+   liegen unten ÜBER dem Bild, mit Kontrast-Verlauf für Lesbarkeit. --- */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item {
+	position: relative;
+	aspect-ratio: 3 / 4;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	gap: 2px;
+	padding: 0;
+}
+
+/* Bild als Hintergrund (füllt die Karte). */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item-image {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+}
+
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item-image img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* Kontrast-Layer unten (Aussehen kommt aus der Stil-Klasse .wccs-ov-*). */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+
+/* a) Soft-Verlauf — hoch & sehr weich (klar als „Verlauf" erkennbar). */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-gradient .wccs-item::after {
+	height: 72%;
+	background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.08) 72%, rgba(0, 0, 0, 0));
+}
+
+/* b) Frosted — ROLL-OVER: Bild bleibt clean im Ruhezustand; beim Hover/Fokus legt
+   sich ein Frosted-Layer über das GANZE Bild und Titel/Preis/Menge erscheinen.
+   Badges + „In den Warenkorb"-Button sind IMMER sichtbar. */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item::after {
+	height: 100%;
+	background: rgba(0, 0, 0, 0.38);
+	-webkit-backdrop-filter: blur(0);
+	backdrop-filter: blur(0);
+	opacity: 0;
+	transition: opacity 0.4s ease, -webkit-backdrop-filter 0.55s ease, backdrop-filter 0.55s ease;
+}
+
+/* Leichter, organischer Bild-Zoom beim Hover (Ken-Burns-Effekt); die Karte clippt
+   (overflow:hidden), sodass das vergrößerte Bild nicht übersteht. */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item-image img {
+	transition: transform 0.6s ease;
+}
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item:hover .wccs-item-image img,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item:focus-within .wccs-item-image img {
+	transform: scale(1.06);
+}
+
+/* Menge/Button vertikal (Menge über dem zentrierten Button). */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item .wccs-actions {
+	flex-direction: column;
+	align-items: center;
+}
+
+/* Ruhezustand: Titel/Preis/Menge ausgeblendet + leicht nach unten versetzt; sie
+   steigen beim Hover sanft auf (organischer). Platz bleibt reserviert (kein Springen
+   des Buttons), transparent über dem Bild → keine sichtbare Lücke. */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item-title,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item-price,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-quantity {
+	opacity: 0;
+	transform: translateY(8px);
+	transition: opacity 0.38s ease 0.08s, transform 0.38s ease 0.08s;
+}
+
+/* Hover/Fokus → Frosted progressiv einblenden (Blur 0 → 7px). */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item:hover::after,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item:focus-within::after {
+	opacity: 1;
+	-webkit-backdrop-filter: blur(7px);
+	backdrop-filter: blur(7px);
+}
+
+/* Inhalt aufsteigend einblenden. */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item:hover .wccs-item-title,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item:hover .wccs-item-price,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item:hover .wccs-quantity,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item:focus-within .wccs-item-title,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item:focus-within .wccs-item-price,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item:focus-within .wccs-quantity {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+/* Touch / keine Hover-Fähigkeit: kein Roll-over → alles dauerhaft sichtbar, Frosted
+   nur als unterer Balken (das Produktbild bleibt sichtbar). Transforms zurücksetzen. */
+@media (hover: none) {
+	.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item::after {
+		height: 46%;
+		opacity: 1;
+		-webkit-backdrop-filter: blur(7px);
+		backdrop-filter: blur(7px);
+	}
+	.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item-title,
+	.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item-price,
+	.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-quantity {
+		opacity: 1;
+		transform: none;
+	}
+	.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item-image img {
+		transform: none;
+	}
+	.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-blur .wccs-item .wccs-actions {
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+}
+
+/* c) Solid — GLEICHMÄSSIGE, deckende Fläche EXAKT hinter dem Inhalt (Titel/Preis/
+   Menge/Button). Kein Verlauf, kein weicher Rand; der Titel liegt immer INNERHALB
+   der Fläche. Statt eines ::after-Balkens bekommt der Inhaltsblock selbst die Fläche
+   (Body + Actions bündig, gleiche Farbe). */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item::after {
+	display: none;
+}
+
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item {
+	gap: 0;
+}
+
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item-body {
+	background: var( --wccs-panel-bg, rgba( 0, 0, 0, 0.85 ) );
+	padding: 10px 10px 6px;
+}
+
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item-price {
+	margin-bottom: 0;
+}
+
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item .wccs-actions {
+	background: var( --wccs-panel-bg, rgba( 0, 0, 0, 0.85 ) );
+	padding-top: 6px;
+}
+
+/* Textfarbe der Solid-Fläche automatisch (hell/dunkel je nach Flächenfarbe). */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item-title,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item-price,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item-price ins,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item-price .woocommerce-Price-amount,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item-price bdi {
+	color: var( --wccs-panel-text, #fff ) !important;
+}
+
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item-price del,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item-price del .woocommerce-Price-amount,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34.wccs-ov-panel .wccs-item-price del bdi {
+	color: var( --wccs-panel-text, #fff ) !important;
+	opacity: 0.7;
+}
+
+/* Inhalt über Bild + Verlauf. */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item-body,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item .wccs-actions {
+	position: relative;
+	z-index: 2;
+}
+
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item-body {
+	padding: 0 10px;
+}
+
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item .wccs-actions {
+	margin-top: 0;
+	padding: 4px 10px 10px;
+}
+
+/* Weiße, lesbare Schrift über dem Bild. wc_price() rendert verschachtelte
+   .woocommerce-Price-amount/bdi-Spans mit eigener Theme-Farbe → gezielt weiß setzen
+   (!important, da Themes die Preisfarbe teils mit !important erzwingen). */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item-title,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item-price,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item-price ins,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item-price .woocommerce-Price-amount,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item-price bdi {
+	color: #fff !important;
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* Durchgestrichener Preis auf Verlauf/Frosted: heller + kräftiger Schatten, damit er
+   auch auf hellem, weichgezeichnetem Bild lesbar bleibt. Bleibt durch den Durchstrich
+   klar als „alter Preis" erkennbar; der Aktionspreis (ins, fett) dominiert weiter. */
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item-price del,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item-price del .woocommerce-Price-amount,
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-item-price del bdi {
+	color: rgba(255, 255, 255, 0.92) !important;
+	text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-badge {
+	z-index: 3;
 }

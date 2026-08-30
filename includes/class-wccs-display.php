@@ -214,13 +214,66 @@ class WCCS_Display {
 		// darunter) gezeigt werden; die Bullet-Punkte werden per JS erzeugt.
 		$layout         = (string) WCCS_Settings::get( 'card_layout' );
 		$is_slider      = ( 'slider' === $layout );
+		$is_grid        = ( 'grid' === $layout );
 		$slider_control = (string) WCCS_Settings::get( 'slider_control' );
 		$bullet_style   = (string) WCCS_Settings::get( 'slider_bullet_style' );
 		$show_arrows    = $is_slider && in_array( $slider_control, array( 'arrows', 'both' ), true );
 		$show_bullets   = $is_slider && in_array( $slider_control, array( 'bullets', 'both' ), true );
 
+		// Grid-Layout: maximale Spaltenzahl je Anzeigeort (Mini-Cart/Warenkorb/Checkout).
+		// Wird als Inline-Variable --wccs-cols ausgegeben; die eigentliche Spaltenzahl
+		// berechnet das CSS responsiv aus der tatsächlichen Container-Breite.
+		$style_decls  = '';
+		$grid_classes = '';
+		if ( $is_grid ) {
+			$cols_map = array(
+				'mini-cart' => (int) WCCS_Settings::get( 'grid_cols_minicart' ),
+				'cart'      => (int) WCCS_Settings::get( 'grid_cols_cart' ),
+				'checkout'  => (int) WCCS_Settings::get( 'grid_cols_checkout' ),
+			);
+			// Andere Kontexte (Shortcode/Block) nutzen den Warenkorb-Wert (meist breit).
+			$cols = isset( $cols_map[ $context ] ) ? $cols_map[ $context ] : (int) WCCS_Settings::get( 'grid_cols_cart' );
+			$cols = ( 3 === $cols ) ? 3 : 2;
+			$style_decls = '--wccs-cols:' . $cols . ';';
+
+			// Bildformat der Kachel-Karten (nur im aktiven Kachel-Grid wirksam):
+			// 4:3 / 1:1 = Bild oben; 3:4 = bildfüllende Karte mit überlagerten Elementen.
+			$ratio_map    = array( '4:3' => ' wccs-gridimg-43', '1:1' => ' wccs-gridimg-11', '3:4' => ' wccs-gridimg-34' );
+			$ratio        = (string) WCCS_Settings::get( 'grid_image_ratio' );
+			$grid_classes = isset( $ratio_map[ $ratio ] ) ? $ratio_map[ $ratio ] : ' wccs-gridimg-11';
+
+			// Kontrast-Stil des 3:4-Overlays (Soft-Verlauf / Frosted-Blur / Solid-Balken).
+			$ov            = (string) WCCS_Settings::get( 'grid_overlay_style' );
+			$ov            = in_array( $ov, array( 'gradient', 'blur', 'panel' ), true ) ? $ov : 'blur';
+			$grid_classes .= ' wccs-ov-' . $ov;
+
+			// Solid-Balken: Farbe + Transparenz als CSS-Variablen ausgeben; die Text-
+			// farbe automatisch nach Helligkeit der Flächenfarbe wählen (hell/dunkel).
+			if ( 'panel' === $ov ) {
+				$phex = sanitize_hex_color( (string) WCCS_Settings::get( 'grid_panel_color' ) );
+				if ( ! $phex ) {
+					$phex = '#000000';
+				}
+				$pop = max( 0, min( 100, (int) WCCS_Settings::get( 'grid_panel_opacity' ) ) );
+				$hh  = ltrim( $phex, '#' );
+				if ( 3 === strlen( $hh ) ) {
+					$hh = $hh[0] . $hh[0] . $hh[1] . $hh[1] . $hh[2] . $hh[2];
+				}
+				$pr    = hexdec( substr( $hh, 0, 2 ) );
+				$pg    = hexdec( substr( $hh, 2, 2 ) );
+				$pb    = hexdec( substr( $hh, 4, 2 ) );
+				$lum   = ( 0.2126 * $pr + 0.7152 * $pg + 0.0722 * $pb ) / 255;
+				$ptext = $lum > 0.6 ? '#111111' : '#ffffff';
+				$style_decls .= sprintf( '--wccs-panel-bg:rgba(%d,%d,%d,%.2F);--wccs-panel-text:%s;', $pr, $pg, $pb, $pop / 100, $ptext );
+			}
+		}
+
 		ob_start();
-		echo '<div class="wccs-wrap wccs-layout-' . esc_attr( $layout ) . ' wccs-context-' . esc_attr( $context ) . '">';
+		echo '<div class="wccs-wrap wccs-layout-' . esc_attr( $layout ) . ' wccs-context-' . esc_attr( $context ) . esc_attr( $grid_classes ) . '"';
+		if ( '' !== $style_decls ) {
+			echo ' style="' . esc_attr( $style_decls ) . '"';
+		}
+		echo '>';
 		echo '<div class="wccs-section">';
 		echo '<div class="wccs-heading-row">';
 		if ( '' !== $heading ) {

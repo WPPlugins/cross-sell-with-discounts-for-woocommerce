@@ -413,9 +413,66 @@
 	}
 
 	$( wccsInitSliders );
+
+	/* ---------------------------------------------------------------------
+	 * Grid-Layout (card_layout = grid)
+	 * Ein reines CSS-auto-fit-Grid kollabiert in Containern mit „unbestimmter"
+	 * Breite (manche Theme-Mini-Cart-Dropdowns) auf 1 Spalte. Deshalb misst JS die
+	 * verfügbare Breite und entscheidet die Spaltenzahl selbst:
+	 *   - passen >= 2 Karten -> Klassen .wccs-grid-on + .wccs-grid-cols-N (Kacheln)
+	 *   - sonst -> keine Klasse -> horizontale „stacked"-Karten (sicherer Fallback)
+	 * Neu berechnet bei Größenänderung (ResizeObserver) und nach Fragment-Refresh.
+	 * ------------------------------------------------------------------- */
+	var WCCS_GRID_GAP = 10;
+	var WCCS_GRID_MIN = 135; // Mindest-Kachelbreite für eine weitere Spalte.
+
+	function wccsLayoutGrid( wrap ) {
+		var maxCols = parseInt( getComputedStyle( wrap ).getPropertyValue( '--wccs-cols' ), 10 );
+		if ( ! ( maxCols >= 2 ) ) { maxCols = 2; }
+		if ( maxCols > 3 ) { maxCols = 3; }
+		// wrap ist per CSS auf 100% gestreckt und hat keinen horizontalen Innenabstand
+		// → clientWidth = tatsächlich verfügbare Breite (0, solange versteckt).
+		var avail = wrap.clientWidth;
+		var n = Math.floor( ( avail + WCCS_GRID_GAP ) / ( WCCS_GRID_MIN + WCCS_GRID_GAP ) );
+		if ( n < 1 ) { n = 1; }
+		if ( n > maxCols ) { n = maxCols; }
+
+		// Nur bei echter Änderung umschalten (verhindert ResizeObserver-Schleifen).
+		if ( wrap.__wccsGridN === n ) { return; }
+		wrap.__wccsGridN = n;
+
+		wrap.classList.remove( 'wccs-grid-on', 'wccs-grid-cols-2', 'wccs-grid-cols-3' );
+		if ( n >= 2 ) {
+			wrap.classList.add( 'wccs-grid-on', 'wccs-grid-cols-' + n );
+		}
+
+		if ( ! wrap.__wccsGridRO && typeof window.ResizeObserver === 'function' ) {
+			var ticking = false;
+			wrap.__wccsGridRO = new window.ResizeObserver( function () {
+				if ( ticking ) { return; }
+				ticking = true;
+				window.requestAnimationFrame( function () {
+					ticking = false;
+					wccsLayoutGrid( wrap );
+				} );
+			} );
+			wrap.__wccsGridRO.observe( wrap );
+		}
+	}
+
+	function wccsInitGrids() {
+		var grids = document.querySelectorAll( '.wccs-layout-grid' );
+		for ( var i = 0; i < grids.length; i++ ) {
+			wccsLayoutGrid( grids[ i ] );
+		}
+	}
+
+	$( wccsInitGrids );
+
 	$( document.body ).on( 'wc_fragments_refreshed added_to_cart wc_fragments_loaded updated_wc_div updated_checkout', function () {
 		// Der Mini-Cart/Checkout wird per AJAX neu gerendert → neue DOM-Knoten
 		// (ohne Init-Flag) neu aufsetzen.
 		wccsInitSliders();
+		wccsInitGrids();
 	} );
 } )( jQuery );

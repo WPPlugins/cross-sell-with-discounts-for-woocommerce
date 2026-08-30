@@ -67,11 +67,19 @@ class WCCS_Plugin {
 			return;
 		}
 
+		// Asset-Version = Datei-Änderungszeit (filemtime), damit jede Aktualisierung der
+		// CSS/JS den Browser-Cache automatisch bricht (kein manuelles Version-Bumpen für
+		// reine Style-/Script-Änderungen nötig). Fallback: Plugin-Version.
+		$wccs_css_file = WCCS_PATH . 'assets/css/cross-sell.css';
+		$wccs_js_file  = WCCS_PATH . 'assets/js/cross-sell.js';
+		$wccs_css_ver  = file_exists( $wccs_css_file ) ? filemtime( $wccs_css_file ) : WCCS_VERSION;
+		$wccs_js_ver   = file_exists( $wccs_js_file ) ? filemtime( $wccs_js_file ) : WCCS_VERSION;
+
 		wp_enqueue_style(
 			'wccs-style',
 			WCCS_URL . 'assets/css/cross-sell.css',
 			array(),
-			WCCS_VERSION
+			$wccs_css_ver
 		);
 
 		// Optionale Button-Hintergrundfarbe (leer = Theme-Standard). Ist ein Wert
@@ -94,7 +102,7 @@ class WCCS_Plugin {
 			'wccs-script',
 			WCCS_URL . 'assets/js/cross-sell.js',
 			array( 'jquery', 'wc-add-to-cart' ),
-			WCCS_VERSION,
+			$wccs_js_ver,
 			true
 		);
 
