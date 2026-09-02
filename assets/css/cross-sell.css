@@ -563,7 +563,8 @@ a.wccs-item-title:hover {
 
 /* Spalten-Raster (nur wenn JS genügend Breite ermittelt hat). */
 .wccs-layout-grid.wccs-grid-cols-2 .wccs-items,
-.wccs-layout-grid.wccs-grid-cols-3 .wccs-items {
+.wccs-layout-grid.wccs-grid-cols-3 .wccs-items,
+.wccs-layout-grid.wccs-grid-cols-4 .wccs-items {
 	display: grid;
 	gap: 10px;
 }
@@ -574,6 +575,10 @@ a.wccs-item-title:hover {
 
 .wccs-layout-grid.wccs-grid-cols-3 .wccs-items {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.wccs-layout-grid.wccs-grid-cols-4 .wccs-items {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 /* --- Kachel-Karte (nur im aktiven Raster, >= 2 Spalten) --- */

@@ -125,3 +125,11 @@
 	.wccs-flabel{padding-top:0;}
 	.wccs-grow{flex-basis:100%;}
 }
+
+/* Zwei Felder inline in einer Zeile (z. B. Kontur-Typ + Kontur-Farbe). */
+.wccs-inline-fields {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	flex-wrap: wrap;
+}

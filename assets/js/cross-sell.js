@@ -193,6 +193,13 @@
 	}
 
 	$( document.body ).on( 'click', '.wccs-add-to-cart', function ( e ) {
+		// Auswahlpflichtige Produkte (variabel/gruppiert/extern) rendern statt des
+		// AJAX-Buttons einen echten Link zur Produktseite. Der teilt sich die
+		// .wccs-add-to-cart-Klasse (fürs Styling), darf aber NICHT abgefangen
+		// werden — normale Navigation zur Produktseite zulassen.
+		if ( $( this ).hasClass( 'wccs-select-options' ) ) {
+			return;
+		}
 		e.preventDefault();
 
 		var $btn = $( this );
@@ -424,12 +431,12 @@
 	 * Neu berechnet bei Größenänderung (ResizeObserver) und nach Fragment-Refresh.
 	 * ------------------------------------------------------------------- */
 	var WCCS_GRID_GAP = 10;
-	var WCCS_GRID_MIN = 135; // Mindest-Kachelbreite für eine weitere Spalte.
+	var WCCS_GRID_MIN = 128; // Mindest-Kachelbreite für eine weitere Spalte.
 
 	function wccsLayoutGrid( wrap ) {
 		var maxCols = parseInt( getComputedStyle( wrap ).getPropertyValue( '--wccs-cols' ), 10 );
 		if ( ! ( maxCols >= 2 ) ) { maxCols = 2; }
-		if ( maxCols > 3 ) { maxCols = 3; }
+		if ( maxCols > 4 ) { maxCols = 4; }
 		// wrap ist per CSS auf 100% gestreckt und hat keinen horizontalen Innenabstand
 		// → clientWidth = tatsächlich verfügbare Breite (0, solange versteckt).
 		var avail = wrap.clientWidth;
@@ -441,7 +448,7 @@
 		if ( wrap.__wccsGridN === n ) { return; }
 		wrap.__wccsGridN = n;
 
-		wrap.classList.remove( 'wccs-grid-on', 'wccs-grid-cols-2', 'wccs-grid-cols-3' );
+		wrap.classList.remove( 'wccs-grid-on', 'wccs-grid-cols-2', 'wccs-grid-cols-3', 'wccs-grid-cols-4' );
 		if ( n >= 2 ) {
 			wrap.classList.add( 'wccs-grid-on', 'wccs-grid-cols-' + n );
 		}

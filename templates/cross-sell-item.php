@@ -20,6 +20,57 @@ $wccs_btn_icon       = (string) WCCS_Settings::get( 'button_icon_url' );
 $wccs_btn_icon_only  = (bool) WCCS_Settings::get( 'button_icon_only' ) && $wccs_btn_icon !== '';
 $wccs_show_qty       = (bool) WCCS_Settings::get( 'show_quantity' );
 
+// Produkte, die vor dem Warenkorb eine Auswahl brauchen (variabel, gruppiert,
+// extern) lassen sich nicht per Ein-Klick / AJAX hinzufügen — WooCommerce
+// braucht dafür eine variation_id + Attribute. Für diese zeigen wir statt des
+// „In den Warenkorb"-Buttons einen „Optionen wählen"-Link zur Produktseite.
+// Erkennung wie im WooCommerce-Shop-Loop: direkt kaufbar nur, wenn purchasable,
+// auf Lager UND AJAX-Add unterstützt (einfache Produkte inkl. WooFood-Extras).
+$wccs_needs_options = ! ( $product->is_purchasable() && $product->is_in_stock() && $product->supports( 'ajax_add_to_cart' ) );
+
+// Eigener Standard-Button-Text (EN „Choose option" / DE „Wähle Option"), bzw. der
+// im Admin gesetzte eigene Text für variable Produkte, falls hinterlegt.
+$wccs_var_label     = trim( (string) WCCS_Settings::get( 'button_label_variable' ) );
+$wccs_choose_default = '' !== $wccs_var_label
+	? $wccs_var_label
+	: _x( 'Choose option', 'variable product add-to-cart button', 'cross-sell-with-discounts-for-woocommerce' );
+if ( $product->is_type( 'variable' ) ) {
+	$wccs_select_label = $wccs_choose_default;
+} else {
+	// Gruppiert/extern: WooCommerces passender, lokalisierter Text (z. B. „View products").
+	$wccs_select_label = trim( (string) $product->add_to_cart_text() );
+	if ( '' === $wccs_select_label ) {
+		$wccs_select_label = $wccs_choose_default;
+	}
+}
+
+// Preis-HTML für auswahlpflichtige Produkte. Bei variablen Produkten den
+// niedrigsten Variantenpreis mit vorangestelltem „ab" (WooCommerces eigener,
+// lokalisierter From-Text) — nicht nur die günstigste Variante ohne Hinweis.
+// Bei gruppierten/externen Produkten der WooCommerce-Standard-Preis-HTML.
+$wccs_options_price_html = '';
+if ( $wccs_needs_options ) {
+	if ( $product->is_type( 'variable' ) ) {
+		$wccs_var_prices = $product->get_variation_prices( true );
+		$wccs_min_price  = ! empty( $wccs_var_prices['price'] ) ? min( $wccs_var_prices['price'] ) : '';
+		$wccs_max_price  = ! empty( $wccs_var_prices['price'] ) ? max( $wccs_var_prices['price'] ) : '';
+		if ( '' !== $wccs_min_price && $wccs_min_price !== $wccs_max_price ) {
+			// Preise unterscheiden sich → eigener, übersetzbarer Präfix
+			// (EN „from" / DE „ab") + niedrigster Preis.
+			$wccs_options_price_html = '<span class="wccs-price-from">'
+				. esc_html_x( 'from', 'variable product price prefix', 'cross-sell-with-discounts-for-woocommerce' )
+				. '</span> ' . wc_price( $wccs_min_price );
+		} elseif ( '' !== $wccs_min_price ) {
+			// Alle Varianten gleich teuer → nur der Preis, kein „ab".
+			$wccs_options_price_html = wc_price( $wccs_min_price );
+		} else {
+			$wccs_options_price_html = $product->get_price_html();
+		}
+	} else {
+		$wccs_options_price_html = $product->get_price_html();
+	}
+}
+
 $wccs_short_desc = get_post_meta( $product->get_id(), WCCS_Plugin::META_SHORT_DESC, true );
 
 // Max-Menge vorab berechnen (kein Methodenaufruf im echo → sauber escapebar).
@@ -76,7 +127,10 @@ if ( $wccs_btn_icon_only ) {
 		<?php endif; ?>
 
 		<div class="wccs-item-price">
-			<?php if ( $discount_pct > 0 && $discounted < $regular ) : ?>
+			<?php if ( $wccs_needs_options ) : ?>
+				<?php // Variable/gruppierte Produkte haben keinen Einzelpreis — „ab {niedrigster Preis}" statt eines irreführenden „0,00 €". ?>
+				<?php echo wp_kses_post( $wccs_options_price_html ); ?>
+			<?php elseif ( $discount_pct > 0 && $discounted < $regular ) : ?>
 				<del><?php echo wp_kses_post( wc_price( $regular ) ); ?></del>
 				<ins><?php echo wp_kses_post( wc_price( $discounted ) ); ?></ins>
 			<?php else : ?>
@@ -86,6 +140,16 @@ if ( $wccs_btn_icon_only ) {
 	</div>
 
 	<div class="wccs-actions">
+		<?php if ( $wccs_needs_options ) : ?>
+		<?php // Variable/gruppierte/externe Produkte: Link zur Produktseite zur Varianten-/Optionsauswahl (kein Ein-Klick-Hinzufügen möglich). ?>
+		<a class="button wccs-add-to-cart wccs-select-options"
+		   href="<?php echo esc_url( $product->get_permalink() ); ?>">
+			<?php if ( $wccs_btn_icon !== '' ) : ?>
+				<img class="wccs-btn-icon" src="<?php echo esc_url( $wccs_btn_icon ); ?>" alt="" />
+			<?php endif; ?>
+			<span class="wccs-btn-label"><?php echo esc_html( $wccs_select_label ); ?></span>
+		</a>
+		<?php else : ?>
 		<?php if ( $wccs_show_qty ) : ?>
 		<div class="wccs-quantity">
 			<input type="button" value="-" class="wccs-qty-minus" tabindex="-1" aria-label="<?php esc_attr_e( 'Decrease quantity', 'cross-sell-with-discounts-for-woocommerce' ); ?>" />
@@ -113,5 +177,6 @@ if ( $wccs_btn_icon_only ) {
 				<span class="wccs-btn-label"><?php echo esc_html( $wccs_btn_label ); ?></span>
 			<?php endif; ?>
 		</button>
+		<?php endif; ?>
 	</div>
 </li>

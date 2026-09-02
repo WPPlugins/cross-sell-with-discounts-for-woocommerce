@@ -98,6 +98,53 @@ class WCCS_Plugin {
 			) );
 		}
 
+		// Optionale Karten-Hintergrundfarbe + Rahmen (leer = Theme-Standard hellgrau).
+		// Bei gesetzter Farbe: Hintergrund + leicht abgedunkelter Hover, und Titel/Preis/
+		// Beschreibung schalten automatisch auf eine kontrastierende Textfarbe. Die 3:4-
+		// Overlay-Modi bleiben unberührt (ihre Textfarben nutzen !important).
+		$wccs_card_bg     = sanitize_hex_color( (string) WCCS_Settings::get( 'card_bg_color' ) );
+		$wccs_card_border = (string) WCCS_Settings::get( 'card_border' );
+		$wccs_card_css    = '';
+		if ( $wccs_card_bg ) {
+			$wccs_card_txt   = self::contrast_color( $wccs_card_bg );
+			$wccs_card_hover = self::darken_color( $wccs_card_bg, 8 );
+			list( $wtr, $wtg, $wtb ) = self::hex_to_rgb( $wccs_card_txt );
+			$wccs_card_css  .= sprintf(
+				'.wccs-wrap .wccs-item{background-color:%1$s;}'
+				. '.wccs-wrap .wccs-item:hover{background-color:%2$s;}'
+				. '.wccs-wrap .wccs-item .wccs-item-title,.wccs-wrap .wccs-item .wccs-item-price,.wccs-wrap .wccs-item .wccs-item-price ins,.wccs-wrap .wccs-item .wccs-item-price .woocommerce-Price-amount,.wccs-wrap .wccs-item .wccs-item-price bdi{color:%3$s;}'
+				. '.wccs-wrap .wccs-item .wccs-item-desc,.wccs-wrap .wccs-item .wccs-item-price del,.wccs-wrap .wccs-item .wccs-item-price del .woocommerce-Price-amount,.wccs-wrap .wccs-item .wccs-item-price del bdi{color:rgba(%4$d,%5$d,%6$d,0.72);}',
+				$wccs_card_bg,
+				$wccs_card_hover,
+				$wccs_card_txt,
+				$wtr,
+				$wtg,
+				$wtb
+			);
+		}
+		if ( in_array( $wccs_card_border, array( 'solid', 'dashed', 'dotted' ), true ) ) {
+			// Dünne (1px) Kontur im gewählten Typ. Farbe: die eingestellte Kontur-Farbe;
+			// ist keine gesetzt, ein dezenter Default (aus der Karten-Kontrastfarbe bzw.
+			// neutral bei Standard-Karte).
+			$wccs_border_color = sanitize_hex_color( (string) WCCS_Settings::get( 'card_border_color' ) );
+			if ( $wccs_border_color ) {
+				$wccs_bcol = $wccs_border_color;
+			} else {
+				if ( $wccs_card_bg ) {
+					list( $wbr, $wbg, $wbb ) = self::hex_to_rgb( self::contrast_color( $wccs_card_bg ) );
+				} else {
+					$wbr = 0;
+					$wbg = 0;
+					$wbb = 0;
+				}
+				$wccs_bcol = sprintf( 'rgba(%1$d,%2$d,%3$d,%4$.2F)', $wbr, $wbg, $wbb, $wccs_card_bg ? 0.32 : 0.16 );
+			}
+			$wccs_card_css .= sprintf( '.wccs-wrap .wccs-item{border:1px %1$s %2$s;}', $wccs_card_border, $wccs_bcol );
+		}
+		if ( '' !== $wccs_card_css ) {
+			wp_add_inline_style( 'wccs-style', $wccs_card_css );
+		}
+
 		wp_enqueue_script(
 			'wccs-script',
 			WCCS_URL . 'assets/js/cross-sell.js',

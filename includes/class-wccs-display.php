@@ -233,7 +233,7 @@ class WCCS_Display {
 			);
 			// Andere Kontexte (Shortcode/Block) nutzen den Warenkorb-Wert (meist breit).
 			$cols = isset( $cols_map[ $context ] ) ? $cols_map[ $context ] : (int) WCCS_Settings::get( 'grid_cols_cart' );
-			$cols = ( 3 === $cols ) ? 3 : 2;
+			$cols = in_array( $cols, array( 2, 3, 4 ), true ) ? $cols : 2;
 			$style_decls = '--wccs-cols:' . $cols . ';';
 
 			// Bildformat der Kachel-Karten (nur im aktiven Kachel-Grid wirksam):
