@@ -895,3 +895,15 @@ a.wccs-item-title:hover {
 .wccs-layout-grid.wccs-grid-on.wccs-gridimg-34 .wccs-badge {
 	z-index: 3;
 }
+
+/* Universelle Stacking-Absicherung (theme-neutral): Unsere Karten sind
+   position:relative; nach den CSS-Malregeln malen positionierte Elemente ÜBER
+   nicht-positionierten (statischen) — auch wenn diese im DOM später kommen. In
+   Off-Canvas-Mini-Carts (z. B. Flatsome) würden die Karten dadurch über einen
+   statischen Footer (Zwischensumme/Buttons) malen. `isolation:isolate` macht den
+   gesamten Cross-Sell-Block zu EINEM atomaren Stacking-Kontext, der in normaler
+   Dokumentreihenfolge malt — die z-indexe der Karten bleiben eingeschlossen und
+   überlagern keine nachfolgenden Theme-Elemente. Kein Theme-Code nötig. */
+.wccs-wrap {
+	isolation: isolate;
+}

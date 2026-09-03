@@ -4,7 +4,7 @@ Tags: cross-sell, upsell, discount, woocommerce, cart
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.14.1
+Stable tag: 1.14.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -85,6 +85,9 @@ That is provided by the optional Pro add-on (role-based discounts, per role, wit
 
 == Changelog ==
 
+= 1.14.2 =
+* Fix: In some themes the cross-sell cards could overlap other page elements (for example a mini-cart footer with the subtotal and buttons). The suggestions now form their own stacking context and stay contained — theme-neutral, no theme markup is touched.
+
 = 1.14.1 =
 * New: Variable products can now be suggested as cross-sells without a broken button — they show a "Choose option" link to the product page (for selecting a variant) and a "from {lowest price}" price instead of a single variant's price.
 * New: Separate "Button label for variable products" setting.
@@ -124,6 +127,9 @@ That is provided by the optional Pro add-on (role-based discounts, per role, wit
 * Global heading, query caching with automatic invalidation, and a diagnostics tab.
 
 == Upgrade Notice ==
+
+= 1.14.2 =
+Layout fix: cross-sell suggestions no longer overlap other theme elements (e.g. a mini-cart footer) in some themes.
 
 = 1.14.1 =
 Variable products now work as cross-sell suggestions, plus card color/border options and a 4-column cart grid.
