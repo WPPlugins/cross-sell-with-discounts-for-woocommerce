@@ -13,6 +13,14 @@ class WCCS_Display {
 		add_action( 'woocommerce_widget_shopping_cart_before_buttons', array( $this, 'render_mini_cart' ), 5 );
 		add_action( 'woocommerce_before_mini_cart', array( $this, 'reset_mini_cart_flag' ) );
 
+		// Mini-Cart-Thumbnails der Warenkorb-Zeilen sofort (eager) laden statt lazy.
+		// WooCommerce rendert den Mini-Cart nach dem Add-to-Cart ein zweites Mal neu
+		// (Fragment-Refresh); re-eingefügte Lazy-Bilder bleiben dabei einen Frame leer
+		// und „blinken". Nur auf den Mini-Cart begrenzt (an/aus um dessen Rendering),
+		// damit die normale Warenkorb-Seite unberührt bleibt.
+		add_action( 'woocommerce_before_mini_cart', array( $this, 'enable_eager_mini_cart_thumbs' ), 1 );
+		add_action( 'woocommerce_after_mini_cart', array( $this, 'disable_eager_mini_cart_thumbs' ), 99 );
+
 		// Flatsome-Adapter: dessen eigener Mini-Cart-Hook nur bei aktivem Flatsome —
 		// identisches Verhalten wie bisher, aber ohne andere Themes zu belasten.
 		if ( WCCS_Plugin::is_flatsome() ) {
@@ -23,6 +31,11 @@ class WCCS_Display {
 		add_shortcode( 'wccs_cross_sell', array( $this, 'shortcode' ) );
 		add_action( 'init', array( $this, 'register_block' ) );
 		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_block_editor' ) );
+
+		// Optional: WooCommerces eigene Produktvorschläge abschalten, damit nur unsere
+		// Cross-Sell-Vorschläge erscheinen. Entfernen auf 'wp' (Frontend, nach dem
+		// Registrieren der WC-Template-Hooks, aber vor dem Template-Output).
+		add_action( 'wp', array( $this, 'maybe_hide_wc_native_suggestions' ) );
 
 		// Warenkorb-Seite (klassisch) — unter der Warenkorb-Tabelle.
 		add_action( 'woocommerce_after_cart_table', array( $this, 'render_cart' ) );
@@ -43,6 +56,69 @@ class WCCS_Display {
 
 		add_action( 'wp_ajax_wccs_get_nonce', array( $this, 'ajax_get_nonce' ) );
 		add_action( 'wp_ajax_nopriv_wccs_get_nonce', array( $this, 'ajax_get_nonce' ) );
+	}
+
+	/**
+	 * Schaltet WooCommerces native Produktvorschläge ab, wenn in den Einstellungen aktiviert:
+	 * - „Cross-Sells" (Block unter der Warenkorb-Tabelle) via woocommerce_cross_sell_display
+	 * - „Ähnliche Produkte" (unter der Produkt-Einzelseite) via woocommerce_output_related_products
+	 * So bleiben nur die eigenen Cross-Sell-Vorschläge sichtbar. Betrifft die klassischen
+	 * Templates; der WooCommerce-Block-Warenkorb/-Checkout rendert diese Blöcke nicht über
+	 * diese Hooks und ist davon nicht betroffen.
+	 */
+	public function maybe_hide_wc_native_suggestions() {
+		if ( is_admin() ) {
+			return;
+		}
+		if ( (int) WCCS_Settings::get( 'hide_wc_cross_sells' ) ) {
+			// remove_action deckt den WooCommerce-Standard-Hook ab; der Datenfilter greift
+			// zusätzlich, wenn ein Theme (z. B. Flatsome) woocommerce_cross_sell_display()
+			// direkt im Cart-Template aufruft statt über woocommerce_cart_collaterals.
+			remove_action( 'woocommerce_cart_collaterals', 'woocommerce_cross_sell_display' );
+			add_filter( 'woocommerce_cart_crosssell_ids', '__return_empty_array', 999 );
+		}
+		if ( (int) WCCS_Settings::get( 'hide_wc_related' ) ) {
+			// Standard-Hook entfernen; Datenfilter als Absicherung für Themes, die
+			// woocommerce_output_related_products() direkt aufrufen.
+			remove_action( 'woocommerce_after_single_product_summary', 'woocommerce_output_related_products', 20 );
+			add_filter( 'woocommerce_related_products', '__return_empty_array', 999 );
+		}
+	}
+
+	/** Filter für eager Mini-Cart-Thumbnails aktivieren (nur während des Mini-Cart-Renderings). */
+	public function enable_eager_mini_cart_thumbs() {
+		add_filter( 'woocommerce_cart_item_thumbnail', array( $this, 'eager_cart_item_thumbnail' ), 20 );
+	}
+
+	/** Filter nach dem Mini-Cart wieder entfernen, damit die Warenkorb-Seite unberührt bleibt. */
+	public function disable_eager_mini_cart_thumbs() {
+		remove_filter( 'woocommerce_cart_item_thumbnail', array( $this, 'eager_cart_item_thumbnail' ), 20 );
+	}
+
+	/**
+	 * Setzt bei Warenkorb-Zeilen-Thumbnails im Mini-Cart loading=eager + decoding=sync,
+	 * damit die Bilder beim zweiten Fragment-Refresh nicht kurz leer aufblitzen.
+	 *
+	 * @param string $thumbnail Bild-HTML.
+	 * @return string
+	 */
+	public function eager_cart_item_thumbnail( $thumbnail ) {
+		if ( false === stripos( $thumbnail, '<img' ) ) {
+			return $thumbnail;
+		}
+		// loading: vorhandenen Wert auf eager setzen, sonst hinzufügen.
+		if ( preg_match( '/\sloading=([\'"]).*?\1/i', $thumbnail ) ) {
+			$thumbnail = preg_replace( '/\sloading=([\'"]).*?\1/i', ' loading="eager"', $thumbnail, 1 );
+		} else {
+			$thumbnail = preg_replace( '/<img\b/i', '<img loading="eager"', $thumbnail, 1 );
+		}
+		// decoding: vorhandenen Wert auf sync setzen, sonst hinzufügen.
+		if ( preg_match( '/\sdecoding=([\'"]).*?\1/i', $thumbnail ) ) {
+			$thumbnail = preg_replace( '/\sdecoding=([\'"]).*?\1/i', ' decoding="sync"', $thumbnail, 1 );
+		} else {
+			$thumbnail = preg_replace( '/<img\b/i', '<img decoding="sync"', $thumbnail, 1 );
+		}
+		return $thumbnail;
 	}
 
 	/**

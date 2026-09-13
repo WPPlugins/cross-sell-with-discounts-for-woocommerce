@@ -35,6 +35,8 @@ class WCCS_Settings {
 		'display_checkout'             => 1,
 		'hide_cart_after_first'        => 0,
 		'hide_checkout_after_first'    => 0,
+		'hide_wc_cross_sells'          => 0,
+		'hide_wc_related'              => 0,
 		'woofood_compat'               => 0,
 		'exclude_prefetch_cart'        => 0,
 		'exclude_prefetch_checkout'    => 0,
@@ -141,6 +143,8 @@ class WCCS_Settings {
 			'display_checkout'          => ! empty( $in['display_checkout'] ) ? 1 : 0,
 			'hide_cart_after_first'     => ! empty( $in['hide_cart_after_first'] ) ? 1 : 0,
 			'hide_checkout_after_first' => ! empty( $in['hide_checkout_after_first'] ) ? 1 : 0,
+			'hide_wc_cross_sells'       => ! empty( $in['hide_wc_cross_sells'] ) ? 1 : 0,
+			'hide_wc_related'           => ! empty( $in['hide_wc_related'] ) ? 1 : 0,
 			'woofood_compat'            => ! empty( $in['woofood_compat'] ) ? 1 : 0,
 			'exclude_prefetch_cart'     => ! empty( $in['exclude_prefetch_cart'] ) ? 1 : 0,
 			'exclude_prefetch_checkout' => ! empty( $in['exclude_prefetch_checkout'] ) ? 1 : 0,
@@ -341,6 +345,8 @@ class WCCS_Settings {
 		$display_checkout          = (int) self::get( 'display_checkout' );
 		$hide_cart_after_first     = (int) self::get( 'hide_cart_after_first' );
 		$hide_checkout_after_first = (int) self::get( 'hide_checkout_after_first' );
+		$hide_wc_cross_sells       = (int) self::get( 'hide_wc_cross_sells' );
+		$hide_wc_related           = (int) self::get( 'hide_wc_related' );
 		$woofood_compat            = (int) self::get( 'woofood_compat' );
 		$exclude_prefetch_cart     = (int) self::get( 'exclude_prefetch_cart' );
 		$exclude_prefetch_checkout = (int) self::get( 'exclude_prefetch_checkout' );
@@ -683,6 +689,24 @@ class WCCS_Settings {
 								<li><?php esc_html_e( 'Block "Cross-Sell Suggestions" (WooCommerce category) — insertable in the block editor.', 'cross-sell-with-discounts-for-woocommerce' ); ?></li>
 							</ul>
 							<p class="wccs-desc"><?php esc_html_e( 'Both show the same suggestions based on the current cart (empty if no trigger product is in the cart).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'WooCommerce native output', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<div class="wccs-opts">
+								<label class="wccs-switch">
+									<input type="checkbox" name="wccs[hide_wc_cross_sells]" value="1" <?php checked( $hide_wc_cross_sells, 1 ); ?> />
+									<span class="wccs-track"></span>
+									<span><?php esc_html_e( 'Hide WooCommerce\'s built-in cross-sells on the cart page.', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+								</label>
+								<label class="wccs-switch">
+									<input type="checkbox" name="wccs[hide_wc_related]" value="1" <?php checked( $hide_wc_related, 1 ); ?> />
+									<span class="wccs-track"></span>
+									<span><?php esc_html_e( 'Hide WooCommerce\'s "Related products" on the single product page.', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+								</label>
+							</div>
+							<p class="wccs-desc"><?php esc_html_e( 'Turn off WooCommerce\'s own product suggestions so only your Cross-Sell suggestions are shown. Cross-sells are the block below the cart table; related products appear under the product on its single page. Does not affect the WooCommerce block cart/checkout.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 						</div>
 					</div>
 				</div>

@@ -102,7 +102,22 @@ if ( $wccs_btn_icon_only ) {
 		<?php else : ?>
 			<div class="wccs-item-image wccs-item-image--plain">
 		<?php endif; ?>
-			<?php echo wp_kses_post( $product->get_image( 'woocommerce_thumbnail' ) ); ?>
+			<?php
+			// Mini-Cart-Drawer-Thumbnails sind beim Öffnen sofort sichtbar → kein Lazy-Loading.
+			// Ohne loading="eager" + decoding="sync" flackern die Bilder beim zweiten
+			// Fragment-Refresh des Warenkorbs (WooCommerce bzw. Theme/Fremd-Plugins rendern
+			// den Mini-Cart nach dem Add ein zweites Mal neu; re-eingefügte Lazy-Bilder
+			// bleiben dabei einen Frame leer und „blinken"). wp_kses_post entfernt das
+			// decoding-Attribut, daher die post-Allowlist gezielt um `decoding` erweitern.
+			$wccs_img_allowed = wp_kses_allowed_html( 'post' );
+			if ( isset( $wccs_img_allowed['img'] ) ) {
+				$wccs_img_allowed['img']['decoding'] = true;
+			}
+			echo wp_kses(
+				$product->get_image( 'woocommerce_thumbnail', array( 'loading' => 'eager', 'decoding' => 'sync' ) ),
+				$wccs_img_allowed
+			);
+			?>
 			<?php if ( $discount_pct > 0 ) : ?>
 				<span class="wccs-badge">-<?php echo esc_html( intval( $discount_pct ) === (int) $discount_pct ? intval( $discount_pct ) : $discount_pct ); ?>%</span>
 			<?php endif; ?>
