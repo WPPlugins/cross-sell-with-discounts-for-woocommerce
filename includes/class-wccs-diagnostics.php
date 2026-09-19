@@ -8,7 +8,7 @@ class WCCS_Diagnostics {
 
 		$this->section_environment();
 		$this->section_products();
-		$this->section_categories();
+		$this->section_triggers();
 		$this->section_engine_preview();
 		$this->section_cache();
 	}
@@ -82,79 +82,149 @@ class WCCS_Diagnostics {
 
 		if ( empty( $query->posts ) ) {
 			echo '<p style="color:#c62828;"><strong>' . esc_html__( 'No product is marked as cross-sell.', 'cross-sell-with-discounts-for-woocommerce' ) . '</strong> ';
-			echo esc_html__( 'Open a product, go to the "Cross-Selling" tab, tick the checkbox and select at least one target category.', 'cross-sell-with-discounts-for-woocommerce' );
+			echo esc_html__( 'Open a product, go to the "Cross-Selling" tab, tick the checkbox and select at least one target category or tag.', 'cross-sell-with-discounts-for-woocommerce' );
 			echo '</p>';
 			return;
 		}
 
+		// Eine „Ziel-…"-Spalte je Trigger-Taxonomie (Kategorien immer, Tags sobald Pro
+		// die Taxonomie registriert). meta-Key kommt aus der Trigger-Konfiguration.
+		$tax_labels = array(
+			'product_cat' => 'Ziel-Kategorien',
+			'product_tag' => 'Ziel-Tags',
+		);
+		$tax_cols = array();
+		foreach ( WCCS_Engine::trigger_taxonomies() as $tax => $cfg ) {
+			$tax_cols[ $tax ] = $cfg['target_meta'];
+		}
+
 		echo '<table class="widefat striped" style="max-width:1000px;"><thead><tr>';
-		echo '<th>ID</th><th>Produkt</th><th>Rabatt</th><th>Priorität</th><th>Ziel-Kategorien</th><th>Kaufbar?</th>';
+		echo '<th>ID</th><th>Produkt</th><th>Rabatt</th><th>Priorität</th>';
+		foreach ( $tax_cols as $tax => $meta ) {
+			$label = isset( $tax_labels[ $tax ] ) ? $tax_labels[ $tax ] : ( 'Ziel: ' . $tax );
+			echo '<th>' . esc_html( $label ) . '</th>';
+		}
+		echo '<th>Kaufbar?</th>';
 		echo '</tr></thead><tbody>';
+
 		foreach ( $query->posts as $pid ) {
-			$product  = wc_get_product( $pid );
-			$discount = get_post_meta( $pid, WCCS_Plugin::META_DISCOUNT, true );
-			$priority = get_post_meta( $pid, WCCS_Plugin::META_PRIORITY, true );
-			$targets  = get_post_meta( $pid, WCCS_Plugin::META_TARGET_CAT, true );
-			$targets  = is_array( $targets ) ? $targets : array();
-
-			$target_names = array();
-			foreach ( $targets as $tid ) {
-				$t = get_term( (int) $tid, 'product_cat' );
-				if ( $t && ! is_wp_error( $t ) ) {
-					$target_names[] = $t->name;
-				}
-			}
-
+			$product     = wc_get_product( $pid );
+			$discount    = get_post_meta( $pid, WCCS_Plugin::META_DISCOUNT, true );
+			$priority    = get_post_meta( $pid, WCCS_Plugin::META_PRIORITY, true );
 			$purchasable = $product && $product->is_purchasable() && $product->is_in_stock();
 
+			// Ziel-Term-Namen je Taxonomie sammeln (Zelle leer → neutrales „—").
+			$cells   = array();
+			$has_any = false;
+			foreach ( $tax_cols as $tax => $meta ) {
+				$targets = get_post_meta( $pid, $meta, true );
+				$targets = is_array( $targets ) ? $targets : array();
+				$names   = array();
+				foreach ( $targets as $tid ) {
+					$t = get_term( (int) $tid, $tax );
+					if ( $t && ! is_wp_error( $t ) ) {
+						$names[] = $t->name;
+					}
+				}
+				if ( $names ) {
+					$has_any = true;
+				}
+				$cells[] = $names ? esc_html( implode( ', ', $names ) ) : '<span style="color:#999;">—</span>';
+			}
+
+			// Warnung nur, wenn das Produkt GAR KEINE Ziele hat (triggert nie).
+			$name_html = $product ? esc_html( $product->get_name() ) : '—';
+			if ( ! $has_any ) {
+				$name_html .= ' <span style="color:#c62828;">(' . esc_html__( 'no targets!', 'cross-sell-with-discounts-for-woocommerce' ) . ')</span>';
+			}
+
+			echo '<tr>';
+			// $name_html + $cells sind bereits escaped (esc_html + statische Spans).
 			printf(
-				'<tr><td>%d</td><td>%s</td><td>%s%%</td><td>%d</td><td>%s</td><td>%s</td></tr>',
+				'<td>%d</td><td>%s</td><td>%s%%</td><td>%d</td>',
 				(int) $pid,
-				$product ? esc_html( $product->get_name() ) : '—',
+				$name_html, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				esc_html( $discount === '' ? '0' : $discount ),
-				(int) $priority,
-				$target_names ? esc_html( implode( ', ', $target_names ) ) : '<span style="color:#c62828;">' . esc_html__( 'none!', 'cross-sell-with-discounts-for-woocommerce' ) . '</span>',
-				$purchasable ? '<span style="color:#2e7d32;">✓</span>' : '<span style="color:#c62828;">✗</span>'
+				(int) $priority
 			);
+			foreach ( $cells as $cell ) {
+				echo '<td>' . $cell . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			}
+			echo '<td>' . ( $purchasable ? '<span style="color:#2e7d32;">✓</span>' : '<span style="color:#c62828;">✗</span>' ) . '</td>';
+			echo '</tr>';
 		}
 		echo '</tbody></table>';
 	}
 
-	private function section_categories() {
-		$active = WCCS_Engine::get_active_categories();
+	private function section_triggers() {
+		echo '<h2>' . esc_html__( '3. Trigger terms (categories &amp; tags)', 'cross-sell-with-discounts-for-woocommerce' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'A cross-sell product is suggested (and its discount applies) as soon as the cart contains a product from one of its target categories or target tags. No separate activation of the category or tag is required.', 'cross-sell-with-discounts-for-woocommerce' ) . '</p>';
 
-		echo '<h2>' . esc_html__( '3. Enabled categories', 'cross-sell-with-discounts-for-woocommerce' ) . '</h2>';
+		// Alle freigeschalteten Cross-Sell-Produkte einmal holen.
+		$enabled = get_posts( array(
+			'post_type'      => 'product',
+			'post_status'    => 'publish',
+			// phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			'meta_key'       => WCCS_Plugin::META_ENABLED,
+			'meta_value'     => 'yes',
+		) );
 
-		if ( empty( $active ) ) {
-			echo '<p style="color:#c62828;"><strong>' . esc_html__( 'No category has cross-selling enabled.', 'cross-sell-with-discounts-for-woocommerce' ) . '</strong> ';
-			echo esc_html__( 'Open Products → Categories, edit e.g. "Drinks", and tick "Enable cross-selling".', 'cross-sell-with-discounts-for-woocommerce' );
+		if ( empty( $enabled ) ) {
+			echo '<p style="color:#c62828;"><strong>' . esc_html__( 'No product is enabled as a cross-sell.', 'cross-sell-with-discounts-for-woocommerce' ) . '</strong> ';
+			echo esc_html__( 'Open a product → "Cross-Selling" tab → tick "Use as cross-sell" and select target categories and/or tags.', 'cross-sell-with-discounts-for-woocommerce' );
 			echo '</p>';
 			return;
 		}
 
-		echo '<table class="widefat striped" style="max-width:1000px;"><thead><tr>';
-		echo '<th>ID</th><th>Kategorie</th><th>Max</th><th>Cross-Sell-Produkte für diese Kategorie</th>';
-		echo '</tr></thead><tbody>';
-		foreach ( $active as $cat ) {
-			$max       = (int) get_term_meta( $cat->term_id, WCCS_Plugin::TERM_META_MAX, true );
-			$product_ids = WCCS_Engine::get_cross_sell_products_for_category( $cat->term_id );
-			$names = array();
-			foreach ( $product_ids as $pid ) {
-				$p = wc_get_product( $pid );
-				if ( $p ) {
-					$names[] = $p->get_name();
+		$labels = array(
+			'product_cat' => __( 'Categories', 'cross-sell-with-discounts-for-woocommerce' ),
+			'product_tag' => __( 'Tags', 'cross-sell-with-discounts-for-woocommerce' ),
+		);
+
+		foreach ( WCCS_Engine::trigger_taxonomies() as $tax => $cfg ) {
+			// Trigger-Term-ID → Namen der Cross-Sell-Produkte, die ihn als Ziel nennen.
+			$map = array();
+			foreach ( $enabled as $pid ) {
+				$targets = get_post_meta( $pid, $cfg['target_meta'], true );
+				if ( ! is_array( $targets ) ) {
+					continue;
+				}
+				$product = wc_get_product( $pid );
+				$pname   = $product ? $product->get_name() : ( '#' . (int) $pid );
+				foreach ( array_map( 'intval', $targets ) as $tid ) {
+					$map[ $tid ][] = $pname;
 				}
 			}
 
-			printf(
-				'<tr><td>%d</td><td>%s</td><td>%d</td><td>%s</td></tr>',
-				(int) $cat->term_id,
-				esc_html( $cat->name ),
-				(int) ( $max ? $max : 3 ),
-				$names ? esc_html( implode( ', ', $names ) ) : '<span style="color:#c62828;">' . esc_html__( 'no products assigned', 'cross-sell-with-discounts-for-woocommerce' ) . '</span>'
-			);
+			$tax_obj = get_taxonomy( $tax );
+			$heading = isset( $labels[ $tax ] ) ? $labels[ $tax ] : ( $tax_obj ? $tax_obj->labels->name : $tax );
+			echo '<h3>' . esc_html( $heading ) . '</h3>';
+
+			if ( empty( $map ) ) {
+				echo '<p style="color:#c62828;">' . esc_html__( 'No cross-sell product targets a term of this type yet.', 'cross-sell-with-discounts-for-woocommerce' ) . '</p>';
+				continue;
+			}
+
+			ksort( $map );
+			echo '<table class="widefat striped" style="max-width:1000px;"><thead><tr>';
+			echo '<th>ID</th><th>' . esc_html( $heading ) . '</th><th>' . esc_html__( 'Cross-sell products triggered', 'cross-sell-with-discounts-for-woocommerce' ) . '</th>';
+			echo '</tr></thead><tbody>';
+			foreach ( $map as $tid => $names ) {
+				$term  = get_term( (int) $tid, $tax );
+				$tname = ( $term && ! is_wp_error( $term ) ) ? $term->name : ( '#' . (int) $tid );
+				$names = array_values( array_unique( $names ) );
+				printf(
+					'<tr><td>%d</td><td>%s</td><td>%s</td></tr>',
+					(int) $tid,
+					esc_html( $tname ),
+					esc_html( implode( ', ', $names ) )
+				);
+			}
+			echo '</tbody></table>';
 		}
-		echo '</tbody></table>';
 	}
 
 	private function section_engine_preview() {
@@ -233,30 +303,42 @@ class WCCS_Diagnostics {
 		echo '<p><strong>' . esc_html__( 'Categories in the cart (incl. parent categories):', 'cross-sell-with-discounts-for-woocommerce' ) . '</strong> ';
 		echo esc_html( implode( ', ', $cat_names ) ) . '</p>';
 
-		$sections = WCCS_Engine::build_sections_for_products( $sim_product_ids );
+		// Tags im Warenkorb (nur relevant, wenn ein Add-on Tag-Trigger registriert hat).
+		$cart_tags = WCCS_Engine::term_ids_from_products( 'product_tag', $sim_product_ids, false );
+		if ( ! empty( $cart_tags ) ) {
+			$tag_names = array();
+			foreach ( $cart_tags as $tid ) {
+				$t = get_term( $tid, 'product_tag' );
+				if ( $t && ! is_wp_error( $t ) ) {
+					$tag_names[] = $t->name;
+				}
+			}
+			echo '<p><strong>' . esc_html__( 'Tags in the cart:', 'cross-sell-with-discounts-for-woocommerce' ) . '</strong> ';
+			echo esc_html( implode( ', ', $tag_names ) ) . '</p>';
+		}
 
-		if ( empty( $sections ) ) {
-			echo '<p style="color:#c62828;"><strong>' . esc_html__( 'The engine returns 0 sections.', 'cross-sell-with-discounts-for-woocommerce' ) . '</strong> ';
-			echo esc_html__( 'Possible causes: no category enabled, no product has a matching target category, or all candidates are already in the cart.', 'cross-sell-with-discounts-for-woocommerce' );
+		$ids = WCCS_Engine::build_suggestion_ids_for_products( $sim_product_ids );
+
+		if ( empty( $ids ) ) {
+			echo '<p style="color:#c62828;"><strong>' . esc_html__( 'The engine returns 0 suggestions.', 'cross-sell-with-discounts-for-woocommerce' ) . '</strong> ';
+			echo esc_html__( 'Possible causes: no category enabled, no product has a matching target category or tag, or all candidates are already in the cart.', 'cross-sell-with-discounts-for-woocommerce' );
 			echo '</p>';
 			return;
 		}
 
-		echo '<p style="color:#2e7d32;"><strong>' . esc_html__( 'The engine would suggest the following products (grouped by trigger category):', 'cross-sell-with-discounts-for-woocommerce' ) . '</strong></p>';
-		foreach ( $sections as $s ) {
-			$cat = get_term( (int) $s['category_id'], 'product_cat' );
-			$cat_label = ( $cat && ! is_wp_error( $cat ) ) ? $cat->name : ( '#' . (int) $s['category_id'] );
-			echo '<div style="margin:8px 0;padding:8px;background:#f4f4f4;border-left:3px solid #2e7d32;">';
-			echo '<strong>' . esc_html( $cat_label ) . '</strong><br>';
-			$prod_names = array();
-			foreach ( $s['product_ids'] as $pid ) {
-				$p = wc_get_product( $pid );
-				if ( $p ) {
-					$prod_names[] = $p->get_name();
-				}
+		$sort  = (string) WCCS_Settings::get( 'suggestion_sort' );
+		$max   = (int) WCCS_Settings::get( 'max_suggestions' );
+		/* translators: 1: sort mode, 2: max number of suggestions. */
+		echo '<p style="color:#2e7d32;"><strong>' . esc_html( sprintf( __( 'The engine would suggest the following products (sorted by "%1$s", capped at %2$d):', 'cross-sell-with-discounts-for-woocommerce' ), $sort, $max ) ) . '</strong></p>';
+		echo '<div style="margin:8px 0;padding:8px;background:#f4f4f4;border-left:3px solid #2e7d32;">';
+		$prod_names = array();
+		foreach ( $ids as $pid ) {
+			$p = wc_get_product( $pid );
+			if ( $p ) {
+				$prod_names[] = $p->get_name();
 			}
-			echo esc_html( implode( ' · ', $prod_names ) );
-			echo '</div>';
 		}
+		echo esc_html( implode( ' · ', $prod_names ) );
+		echo '</div>';
 	}
 }

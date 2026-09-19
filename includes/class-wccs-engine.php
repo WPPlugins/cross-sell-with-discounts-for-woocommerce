@@ -44,6 +44,30 @@ class WCCS_Engine {
 		return 'wccs_c' . self::cache_version() . '_' . $suffix;
 	}
 
+	/**
+	 * Trigger-Taxonomien und ihre Konfiguration. Free triggert nur über
+	 * Produktkategorien; Add-ons (Pro) hängen sich hier ein (z. B. Produkt-Tags).
+	 *
+	 * Konfig je Taxonomie:
+	 *  - target_meta  : Produkt-Meta-Key mit der Ziel-Term-Liste (serialisiertes int[]).
+	 *  - hierarchical : true = Eltern-Terme mitzählen (Kategorien), false = flach (Tags).
+	 *  - gated        : optional; true = nur als Trigger „aktivierte" Terme (via Filter
+	 *                   wccs_active_terms). Standardmäßig NICHT gesetzt → implizit: die
+	 *                   Zuordnung am Produkt (Ziel-Kategorie/-Tag) genügt, ohne dass der
+	 *                   Term separat aktiviert werden muss (konsistent für Kat + Tags).
+	 *
+	 * @return array<string,array>
+	 */
+	public static function trigger_taxonomies() {
+		$config = array(
+			'product_cat' => array(
+				'target_meta'  => WCCS_Plugin::META_TARGET_CAT,
+				'hierarchical' => true,
+			),
+		);
+		return (array) apply_filters( 'wccs_trigger_taxonomies', $config );
+	}
+
 	public static function get_cart_category_ids() {
 		$ids = array();
 		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
@@ -77,74 +101,26 @@ class WCCS_Engine {
 		return array_unique( $ids );
 	}
 
-	public static function get_active_categories() {
-		// Gecacht wird die geordnete Liste der Term-IDs (spart meta_query + usort).
-		// Die WP_Term-Objekte werden anschließend über get_term() rehydriert — das
-		// ist bereits durch WordPress' Objekt-Cache günstig und hält Namensänderungen
-		// aktuell (zusätzlich bricht ein Kategorie-Edit die Version ohnehin).
-		$key = self::cache_enabled() ? self::cache_key( 'active_cat_ids' ) : '';
-		$ids = false;
-
-		if ( $key ) {
-			$cached = get_transient( $key );
-			if ( is_array( $cached ) ) {
-				$ids = $cached;
-			}
-		}
-
-		if ( false === $ids ) {
-			$terms = get_terms( array(
-				'taxonomy'   => 'product_cat',
-				'hide_empty' => false,
-				'orderby'    => 'name',
-				'order'      => 'ASC',
-				// Kleiner, gecachter Term-Scan (aktive Trigger-Kategorien).
-				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-				'meta_query' => array(
-					array(
-						'key'   => WCCS_Plugin::TERM_META_ENABLED,
-						'value' => '1',
-					),
-				),
-			) );
-
-			if ( is_wp_error( $terms ) || empty( $terms ) ) {
-				$ids = array();
-			} else {
-				usort( $terms, function ( $a, $b ) {
-					$oa = (int) get_term_meta( $a->term_id, 'order', true );
-					$ob = (int) get_term_meta( $b->term_id, 'order', true );
-					if ( $oa === $ob ) {
-						return strcmp( $a->name, $b->name );
-					}
-					return $oa < $ob ? -1 : 1;
-				} );
-				$ids = array_map( function ( $t ) {
-					return (int) $t->term_id;
-				}, $terms );
-			}
-
-			if ( $key ) {
-				set_transient( $key, $ids, self::cache_ttl() );
-			}
-		}
-
-		$out = array();
-		foreach ( $ids as $tid ) {
-			$term = get_term( (int) $tid, 'product_cat' );
-			if ( $term && ! is_wp_error( $term ) ) {
-				$out[] = $term;
-			}
-		}
-		return $out;
+	/** Rückwärtskompatibler Wrapper (Produktkategorie). */
+	public static function get_cross_sell_products_for_category( $cat_id ) {
+		return self::get_cross_sell_products_for_term( 'product_cat', (int) $cat_id, WCCS_Plugin::META_TARGET_CAT );
 	}
 
-	public static function get_cross_sell_products_for_category( $cat_id ) {
-		$cat_id = (int) $cat_id;
+	/**
+	 * Freigeschaltete Cross-Sell-Produkte, die einen bestimmten Trigger-Term (einer
+	 * beliebigen Trigger-Taxonomie) in ihrer Ziel-Liste nennen.
+	 *
+	 * @param string $taxonomy    z. B. 'product_cat' oder 'product_tag'.
+	 * @param int    $term_id     Trigger-Term.
+	 * @param string $target_meta Produkt-Meta-Key mit der Ziel-Term-Liste (int[]).
+	 * @return int[]
+	 */
+	public static function get_cross_sell_products_for_term( $taxonomy, $term_id, $target_meta ) {
+		$term_id = (int) $term_id;
 
 		// Kandidatenliste hängt nur an Produkt-Metas → cachebar. Der teure Teil
 		// (posts_per_page=-1 + LIKE-Meta-Query) läuft so nur einmal pro Generation.
-		$key = self::cache_enabled() ? self::cache_key( 'xs_cat_' . $cat_id ) : '';
+		$key = self::cache_enabled() ? self::cache_key( 'xs_' . $taxonomy . '_' . $term_id ) : '';
 		if ( $key ) {
 			$cached = get_transient( $key );
 			if ( is_array( $cached ) ) {
@@ -169,8 +145,8 @@ class WCCS_Engine {
 					'value' => 'yes',
 				),
 				array(
-					'key'     => WCCS_Plugin::META_TARGET_CAT,
-					'value'   => sprintf( ':%d;', (int) $cat_id ),
+					'key'     => $target_meta,
+					'value'   => sprintf( ':%d;', $term_id ),
 					'compare' => 'LIKE',
 				),
 			),
@@ -178,8 +154,8 @@ class WCCS_Engine {
 
 		$ids = array();
 		foreach ( $query->posts as $pid ) {
-			$targets = get_post_meta( $pid, WCCS_Plugin::META_TARGET_CAT, true );
-			if ( is_array( $targets ) && in_array( (int) $cat_id, array_map( 'intval', $targets ), true ) ) {
+			$targets = get_post_meta( $pid, $target_meta, true );
+			if ( is_array( $targets ) && in_array( $term_id, array_map( 'intval', $targets ), true ) ) {
 				$ids[] = (int) $pid;
 			}
 		}
@@ -195,16 +171,27 @@ class WCCS_Engine {
 	 * Reine Funktion — liest keinen Cart, damit sie auch für Simulationen taugt.
 	 */
 	public static function category_ids_from_products( array $product_ids ) {
+		return self::term_ids_from_products( 'product_cat', $product_ids, true );
+	}
+
+	/**
+	 * Term-IDs einer Taxonomie für eine Produkt-Liste. Reine Funktion (kein Cart) →
+	 * auch für Simulationen nutzbar. Bei $with_ancestors werden Eltern-Terme (nur bei
+	 * hierarchischen Taxonomien wie product_cat sinnvoll) mit aufgenommen.
+	 */
+	public static function term_ids_from_products( $taxonomy, array $product_ids, $with_ancestors = false ) {
 		$ids = array();
 		foreach ( $product_ids as $pid ) {
-			$terms = wp_get_post_terms( (int) $pid, 'product_cat', array( 'fields' => 'ids' ) );
+			$terms = wp_get_post_terms( (int) $pid, $taxonomy, array( 'fields' => 'ids' ) );
 			if ( ! is_array( $terms ) ) {
 				continue;
 			}
 			foreach ( $terms as $tid ) {
 				$ids[ (int) $tid ] = true;
-				foreach ( get_ancestors( (int) $tid, 'product_cat' ) as $anc ) {
-					$ids[ (int) $anc ] = true;
+				if ( $with_ancestors ) {
+					foreach ( get_ancestors( (int) $tid, $taxonomy ) as $anc ) {
+						$ids[ (int) $anc ] = true;
+					}
 				}
 			}
 		}
@@ -224,127 +211,235 @@ class WCCS_Engine {
 	 * Admin-Diagnose-Vorschau (Simulation), die früher fälschlich empty_cart() rief.
 	 */
 	public static function build_sections_for_products( array $product_ids ) {
-		$sections = array();
-
-		$cart_product_ids = array_values( array_unique( array_map( 'intval', $product_ids ) ) );
-		if ( empty( $cart_product_ids ) ) {
-			return $sections;
+		$ids = self::build_suggestion_ids_for_products( $product_ids );
+		if ( empty( $ids ) ) {
+			return array();
 		}
-
-		$cart_cat_ids = self::category_ids_from_products( $cart_product_ids );
-		if ( empty( $cart_cat_ids ) ) {
-			return $sections;
-		}
-
-		$categories = self::get_active_categories();
-		$already_shown = array();
-
-		foreach ( $categories as $cat ) {
-			$cat_id = (int) $cat->term_id;
-
-			if ( ! in_array( $cat_id, $cart_cat_ids, true ) ) {
-				continue;
-			}
-
-			$max = (int) get_term_meta( $cat_id, WCCS_Plugin::TERM_META_MAX, true );
-			$max = $max > 0 ? min( 20, $max ) : 3;
-
-			$candidates = self::get_cross_sell_products_for_category( $cat_id );
-
-			$candidates = array_values( array_filter( $candidates, function ( $pid ) use ( $cart_product_ids, $already_shown ) {
-				if ( in_array( (int) $pid, $cart_product_ids, true ) ) {
-					return false;
-				}
-				if ( in_array( (int) $pid, $already_shown, true ) ) {
-					return false;
-				}
-				$product = wc_get_product( $pid );
-				if ( ! $product || ! $product->is_purchasable() || ! $product->is_in_stock() ) {
-					return false;
-				}
-				return true;
-			} ) );
-
-			usort( $candidates, function ( $a, $b ) {
-				$pa = (int) get_post_meta( $a, WCCS_Plugin::META_PRIORITY, true );
-				$pb = (int) get_post_meta( $b, WCCS_Plugin::META_PRIORITY, true );
-				if ( $pa === $pb ) {
-					return 0;
-				}
-				return $pa < $pb ? 1 : -1;
-			} );
-
-			$candidates = array_slice( $candidates, 0, $max );
-
-			if ( empty( $candidates ) ) {
-				continue;
-			}
-
-			$already_shown = array_merge( $already_shown, $candidates );
-
-			$sections[] = array(
-				'category_id' => $cat_id,
-				'product_ids' => $candidates,
-			);
-		}
-
-		return $sections;
+		// Das Display führt ohnehin zu EINER Liste zusammen → eine Section genügt.
+		return array( array( 'product_ids' => $ids ) );
 	}
 
 	/**
-	 * Request-Level-Memo: Kategorie-ID (inkl. Elternkategorien) → [ product_id => true ]
-	 * der Warenkorb-Produkte, die diese Kategorie beisteuern. Einmal pro Request
-	 * gebaut; erlaubt die Trigger-Prüfung je Produkt ohne erneuten Cart-Durchlauf.
+	 * Ermittelt die finale, sortierte und gekappte Vorschlags-Produktliste für eine
+	 * gegebene (simulierte) Warenkorb-Produktliste. Trigger über ALLE registrierten
+	 * Trigger-Taxonomien (Kategorie, per Add-on z. B. Tags) — Union mit Dedup.
+	 *
+	 * @param int[] $product_ids Warenkorb-Produkt-IDs.
+	 * @return int[] Sortierte, gekappte Vorschlags-IDs.
 	 */
-	private static $cart_cat_map = null;
+	public static function build_suggestion_ids_for_products( array $product_ids ) {
+		$cart_product_ids = array_values( array_unique( array_map( 'intval', $product_ids ) ) );
+		if ( empty( $cart_product_ids ) ) {
+			return array();
+		}
+
+		// 1) Kandidaten über alle Trigger-Taxonomien sammeln (Union).
+		$candidates = array();
+		foreach ( self::trigger_taxonomies() as $taxonomy => $cfg ) {
+			$term_ids = self::trigger_term_ids_in_cart_for( $taxonomy, $cfg, $cart_product_ids );
+			foreach ( $term_ids as $term_id ) {
+				foreach ( self::get_cross_sell_products_for_term( $taxonomy, $term_id, $cfg['target_meta'] ) as $pid ) {
+					$candidates[ (int) $pid ] = true; // Dedup über den Key.
+				}
+			}
+		}
+		$candidates = array_keys( $candidates );
+		if ( empty( $candidates ) ) {
+			return array();
+		}
+
+		// 2) Filter: nicht im Warenkorb, kaufbar, vorrätig (frisch, nicht gecacht).
+		$candidates = array_values( array_filter( $candidates, function ( $pid ) use ( $cart_product_ids ) {
+			if ( in_array( (int) $pid, $cart_product_ids, true ) ) {
+				return false;
+			}
+			$product = wc_get_product( $pid );
+			if ( ! $product || ! $product->is_purchasable() || ! $product->is_in_stock() ) {
+				return false;
+			}
+			/**
+			 * Erweiterungspunkt für Add-ons (Pro): einzelne Kandidaten aus der
+			 * Vorschlagsliste entfernen (z. B. zeit- oder rollenbasierte Sichtbarkeit).
+			 * true = anzeigen, false = ausblenden. Ausgeblendete Produkte belegen keinen
+			 * Slot — die anschließende Kappung füllt mit den nächsten Kandidaten auf.
+			 *
+			 * @param bool $suggestable Standard true.
+			 * @param int  $pid         Produkt-ID des Kandidaten.
+			 */
+			return (bool) apply_filters( 'wccs_is_suggestable', true, (int) $pid );
+		} ) );
+		if ( empty( $candidates ) ) {
+			return array();
+		}
+
+		// 3) Global sortieren + 4) global kappen.
+		$candidates = self::sort_candidates( $candidates, (string) WCCS_Settings::get( 'suggestion_sort' ) );
+
+		$max = (int) WCCS_Settings::get( 'max_suggestions' );
+		$max = $max > 0 ? $max : 4;
+
+		return array_slice( $candidates, 0, $max );
+	}
+
+	/**
+	 * Trigger-Terme einer Taxonomie, die im (simulierten) Warenkorb vorkommen.
+	 * - gated (Kategorien): nur als Trigger aktivierte Terme, Schnittmenge mit dem Cart.
+	 * - ungated (Tags): alle Cart-Terme dieser Taxonomie (implizite Aktivierung).
+	 *
+	 * @return int[]
+	 */
+	private static function trigger_term_ids_in_cart_for( $taxonomy, array $cfg, array $cart_product_ids ) {
+		$with_ancestors = ! empty( $cfg['hierarchical'] );
+		$cart_terms     = self::term_ids_from_products( $taxonomy, $cart_product_ids, $with_ancestors );
+		if ( empty( $cart_terms ) ) {
+			return array();
+		}
+
+		// Implizit (Standard): jeder am Produkt zugeordnete Term triggert → alle
+		// Cart-Terme sind gültige Trigger. Optional kann ein Add-on eine Taxonomie
+		// „gaten" (gated=true) und die aktiven Terme über den Filter wccs_active_terms
+		// beisteuern.
+		if ( empty( $cfg['gated'] ) ) {
+			return $cart_terms;
+		}
+
+		$active = array();
+		foreach ( self::get_active_terms( $taxonomy ) as $tid ) {
+			$active[ (int) $tid ] = true;
+		}
+		return array_values( array_filter( $cart_terms, function ( $tid ) use ( $active ) {
+			return isset( $active[ (int) $tid ] );
+		} ) );
+	}
+
+	/**
+	 * Als Trigger aktivierte Term-IDs einer „gated" Taxonomie — nur relevant, wenn ein
+	 * Add-on eine Taxonomie mit gated=true registriert; die aktiven Terme kommen dann
+	 * über den Filter. Ohne Filter (Standard) ist jede Taxonomie implizit.
+	 *
+	 * @return int[]
+	 */
+	public static function get_active_terms( $taxonomy ) {
+		return array_map( 'intval', (array) apply_filters( 'wccs_active_terms', array(), $taxonomy ) );
+	}
+
+	/**
+	 * Sortiert Kandidaten-IDs nach dem gewählten Modus. Am Request gerechnet (nicht
+	 * gecacht), damit Preis/Verkaufszahlen/Datum stets frisch einfließen.
+	 *
+	 * @param int[]  $ids
+	 * @param string $mode priority|popularity|price_asc|price_desc|date
+	 * @return int[]
+	 */
+	public static function sort_candidates( array $ids, $mode ) {
+		$keyed = array();
+		foreach ( $ids as $pid ) {
+			$pid = (int) $pid;
+			switch ( $mode ) {
+				case 'popularity':
+					$sort = (float) get_post_meta( $pid, 'total_sales', true );
+					break;
+				case 'price_asc':
+				case 'price_desc':
+					$product = wc_get_product( $pid );
+					$sort    = $product ? (float) $product->get_price() : 0.0;
+					break;
+				case 'date':
+					$sort = (float) get_post_time( 'U', true, $pid );
+					break;
+				case 'priority':
+				default:
+					$sort = (float) get_post_meta( $pid, WCCS_Plugin::META_PRIORITY, true );
+					break;
+			}
+			$keyed[] = array( 'id' => $pid, 'sort' => $sort );
+		}
+
+		$asc = ( 'price_asc' === $mode );
+		usort( $keyed, function ( $a, $b ) use ( $asc ) {
+			if ( $a['sort'] === $b['sort'] ) {
+				return $a['id'] <=> $b['id']; // stabiler Tie-Break.
+			}
+			if ( $asc ) {
+				return $a['sort'] < $b['sort'] ? -1 : 1;
+			}
+			return $a['sort'] > $b['sort'] ? -1 : 1; // Default: absteigend.
+		} );
+
+		return array_map( function ( $row ) {
+			return $row['id'];
+		}, $keyed );
+	}
+
+	/**
+	 * Request-Level-Memo je Taxonomie: Term-ID (inkl. Eltern-Terme bei hierarchischen
+	 * Taxonomien) → [ product_id => true ] der Warenkorb-Produkte, die diesen Term
+	 * beisteuern. Einmal pro Request gebaut; erlaubt die Trigger-Prüfung je Produkt
+	 * ohne erneuten Cart-Durchlauf.
+	 */
+	private static $cart_term_maps = array();
 
 	/** Memo verwerfen (bei Cart-Neuberechnung / geleertem Warenkorb). */
 	public static function flush_cart_memo() {
-		self::$cart_cat_map = null;
+		self::$cart_term_maps = array();
 	}
 
-	private static function cart_category_map() {
-		if ( null !== self::$cart_cat_map ) {
-			return self::$cart_cat_map;
+	/**
+	 * Term→Produkte-Map des Warenkorbs für eine Taxonomie (memoisiert je Taxonomie).
+	 *
+	 * @return array<int,array<int,bool>>
+	 */
+	private static function cart_term_map( $taxonomy, $with_ancestors ) {
+		if ( isset( self::$cart_term_maps[ $taxonomy ] ) ) {
+			return self::$cart_term_maps[ $taxonomy ];
 		}
 		$map = array();
 		if ( function_exists( 'WC' ) && WC()->cart ) {
 			foreach ( WC()->cart->get_cart() as $item ) {
 				$pid   = (int) $item['product_id'];
-				$terms = wp_get_post_terms( $pid, 'product_cat', array( 'fields' => 'ids' ) );
+				$terms = wp_get_post_terms( $pid, $taxonomy, array( 'fields' => 'ids' ) );
 				if ( ! is_array( $terms ) ) {
 					continue;
 				}
-				$cats = array();
+				$collected = array();
 				foreach ( array_map( 'intval', $terms ) as $tid ) {
-					$cats[ $tid ] = true;
-					foreach ( get_ancestors( $tid, 'product_cat' ) as $anc ) {
-						$cats[ (int) $anc ] = true;
+					$collected[ $tid ] = true;
+					if ( $with_ancestors ) {
+						foreach ( get_ancestors( $tid, $taxonomy ) as $anc ) {
+							$collected[ (int) $anc ] = true;
+						}
 					}
 				}
-				foreach ( array_keys( $cats ) as $c ) {
-					$map[ $c ][ $pid ] = true;
+				foreach ( array_keys( $collected ) as $t ) {
+					$map[ $t ][ $pid ] = true;
 				}
 			}
 		}
-		self::$cart_cat_map = $map;
+		self::$cart_term_maps[ $taxonomy ] = $map;
 		return $map;
 	}
 
 	/**
-	 * Liegt ein ANDERES Produkt im Warenkorb, dessen (Eltern-)Kategorie in
-	 * $targets fällt? Self-Ausschluss bleibt erhalten (ein Produkt triggert sich
-	 * nicht selbst).
+	 * Liegt ein ANDERES Produkt im Warenkorb, dessen (Eltern-)Term in einer der
+	 * Ziel-Listen des Produkts fällt — über ALLE Trigger-Taxonomien? Self-Ausschluss
+	 * bleibt erhalten (ein Produkt triggert sich nicht selbst).
 	 */
-	private static function trigger_present_for( $product_id, array $targets ) {
-		$map = self::cart_category_map();
-		foreach ( $targets as $t ) {
-			if ( empty( $map[ $t ] ) ) {
+	private static function trigger_present_for( $product_id ) {
+		$product_id = (int) $product_id;
+		foreach ( self::trigger_taxonomies() as $taxonomy => $cfg ) {
+			$targets = get_post_meta( $product_id, $cfg['target_meta'], true );
+			if ( ! is_array( $targets ) || empty( $targets ) ) {
 				continue;
 			}
-			foreach ( array_keys( $map[ $t ] ) as $contrib_pid ) {
-				if ( (int) $contrib_pid !== (int) $product_id ) {
-					return true;
+			$map = self::cart_term_map( $taxonomy, ! empty( $cfg['hierarchical'] ) );
+			foreach ( array_map( 'intval', $targets ) as $t ) {
+				if ( empty( $map[ $t ] ) ) {
+					continue;
+				}
+				foreach ( array_keys( $map[ $t ] ) as $contrib_pid ) {
+					if ( (int) $contrib_pid !== $product_id ) {
+						return true;
+					}
 				}
 			}
 		}
@@ -358,17 +453,24 @@ class WCCS_Engine {
 			return 0.0;
 		}
 
-		$targets = get_post_meta( $product_id, WCCS_Plugin::META_TARGET_CAT, true );
-		if ( ! is_array( $targets ) || empty( $targets ) ) {
+		// Hat das Produkt überhaupt Ziel-Terme (über irgendeine Trigger-Taxonomie)?
+		$has_targets = false;
+		foreach ( self::trigger_taxonomies() as $cfg ) {
+			$t = get_post_meta( $product_id, $cfg['target_meta'], true );
+			if ( is_array( $t ) && ! empty( $t ) ) {
+				$has_targets = true;
+				break;
+			}
+		}
+		if ( ! $has_targets ) {
 			return 0.0;
 		}
-		$targets = array_map( 'intval', $targets );
 
 		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
 			return 0.0;
 		}
 
-		if ( ! self::trigger_present_for( $product_id, $targets ) ) {
+		if ( ! self::trigger_present_for( $product_id ) ) {
 			return 0.0;
 		}
 

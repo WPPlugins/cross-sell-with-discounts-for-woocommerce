@@ -94,7 +94,7 @@ class WCCS_Product_Settings {
 			</div>
 
 			<div class="options_group">
-				<p class="form-field _wccs_target_categories_field">
+				<p class="form-field wccs-target-field _wccs_target_categories_field">
 					<label for="<?php echo esc_attr( WCCS_Plugin::META_TARGET_CAT ); ?>">
 						<?php esc_html_e( 'Show in categories', 'cross-sell-with-discounts-for-woocommerce' ); ?>
 					</label>
@@ -106,7 +106,6 @@ class WCCS_Product_Settings {
 							name="<?php echo esc_attr( WCCS_Plugin::META_TARGET_CAT ); ?>[]"
 							id="<?php echo esc_attr( WCCS_Plugin::META_TARGET_CAT ); ?>"
 							class="wc-enhanced-select"
-							style="width:50%;"
 							data-placeholder="<?php esc_attr_e( 'Select categories …', 'cross-sell-with-discounts-for-woocommerce' ); ?>"
 						>
 							<?php foreach ( $categories as $cat ) : ?>
@@ -119,7 +118,7 @@ class WCCS_Product_Settings {
 							<?php endforeach; ?>
 						</select>
 					<?php endif; ?>
-					<span class="description" style="display:block;clear:both;margin-top:6px;padding-top:6px;">
+					<span class="description">
 						<?php esc_html_e( 'As soon as a customer has a product from one of the selected categories in the cart, this product is shown as a suggestion.', 'cross-sell-with-discounts-for-woocommerce' ); ?>
 					</span>
 				</p>

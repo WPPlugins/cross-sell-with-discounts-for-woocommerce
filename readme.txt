@@ -4,7 +4,7 @@ Tags: cross-sell, upsell, discount, woocommerce, cart
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.14.3
+Stable tag: 1.15.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -85,6 +85,12 @@ That is provided by the optional Pro add-on (role-based discounts, per role, wit
 
 == Changelog ==
 
+= 1.15.0 =
+* New: Global "Maximum cross-sell suggestions" and "Sort suggestions by" settings — sort the whole suggestion list by priority, popularity (total sales), price (low to high / high to low) or newest, then cap it to a single overall maximum.
+* Change: Target categories on a product now trigger cross-sells directly — the separate per-category "enable / max per category" screen was removed. All categories (and, with the Pro add-on, tags) you set on a product now trigger, and the overall count is controlled by the new global maximum above.
+* New: The trigger engine is now taxonomy-generic, which lets the Pro add-on trigger cross-sells by product tags in addition to categories (both work together as a union). Added a `wccs_is_suggestable` filter so add-ons can hide individual suggestions.
+* Improvement: The Diagnostics tab was updated for the new model — it lists the trigger categories and tags and the final sorted, capped suggestion list.
+
 = 1.14.3 =
 * New: Option to hide WooCommerce's own product suggestions — its "Cross-sells" (below the cart table) and "Related products" (on the single product page) — so only your Cross-Sell suggestions are shown. Works even with themes that render these directly (e.g. Flatsome); does not affect the WooCommerce block cart/checkout.
 * Fix: Cross-sell suggestion images in the mini-cart no longer flicker when the mini-cart re-renders after add-to-cart. Mini-cart thumbnails now load eagerly instead of lazily, so they paint instantly instead of blinking on the second cart-fragment refresh. Also applied to the added product's line-item thumbnail.
@@ -131,6 +137,9 @@ That is provided by the optional Pro add-on (role-based discounts, per role, wit
 * Global heading, query caching with automatic invalidation, and a diagnostics tab.
 
 == Upgrade Notice ==
+
+= 1.15.0 =
+New global "maximum suggestions" and sorting options (priority, popularity, price, newest). Note: the per-category enable/limit screen was removed — every target category you set now triggers, capped by the new global maximum.
 
 = 1.14.3 =
 New option to hide WooCommerce's own cross-sells and related products, plus a fix for flickering mini-cart images after add-to-cart.

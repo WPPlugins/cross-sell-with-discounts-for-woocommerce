@@ -9,7 +9,13 @@ class WCCS_Plugin {
 	const META_PRIORITY   = '_wccs_priority';
 	const META_SHORT_DESC = '_wccs_short_desc';
 
+	// @deprecated seit 1.15.0 — Kategorien triggern jetzt implizit (wie Tags): die
+	// Ziel-Kategorie am Produkt genügt, ein separates „aktiv"-Häkchen pro Kategorie
+	// entfällt. Konstante bleibt nur für Rückwärtskompatibilität; nicht mehr gelesen.
 	const TERM_META_ENABLED  = 'wccs_enabled';
+	// @deprecated seit 1.15.0 — das Vorschlags-Limit ist jetzt global
+	// (Settings: max_suggestions), nicht mehr pro Kategorie. Konstante bleibt nur
+	// für Rückwärtskompatibilität; wird von der Engine nicht mehr gelesen.
 	const TERM_META_MAX      = 'wccs_max_items';
 
 	const CART_META_APPLIED_DISCOUNT = '_wccs_applied_discount';
@@ -35,7 +41,6 @@ class WCCS_Plugin {
 	public function init() {
 		new WCCS_Settings();
 		new WCCS_Product_Settings();
-		new WCCS_Category_Settings();
 		new WCCS_Discount();
 		new WCCS_Display();
 

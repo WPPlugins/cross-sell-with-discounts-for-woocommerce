@@ -1,17 +1,19 @@
 /* Cross-Sell with Discounts — admin styles (product editor + settings page). */
 
-/* Product editor, "Cross-Selling" tab: the select2 multi-select must grow with its
-   tags (otherwise the tags overflow when select2 is initialized inside the initially
-   hidden tab). Description sits cleanly below. */
-#wccs_cross_sell_data ._wccs_target_categories_field .select2-container {
+/* Product editor, "Cross-Selling" tab: the target multi-selects (Free categories + the
+   Pro target-tags field). WooCommerce's native panel width renders them only half-wide,
+   so we widen both to a comfortable size. Shared class .wccs-target-field → a single rule
+   sizes every target select (Free or add-on) identically; description sits cleanly below. */
+#wccs_cross_sell_data .wccs-target-field select,
+#wccs_cross_sell_data .wccs-target-field .select2-container {
 	width: 95% !important;
 	max-width: 600px;
 }
-#wccs_cross_sell_data ._wccs_target_categories_field .select2-selection--multiple {
+#wccs_cross_sell_data .wccs-target-field .select2-selection--multiple {
 	height: auto !important;
 	min-height: 32px;
 }
-#wccs_cross_sell_data ._wccs_target_categories_field .description {
+#wccs_cross_sell_data .wccs-target-field .description {
 	display: block;
 	clear: both;
 	padding-top: 8px;

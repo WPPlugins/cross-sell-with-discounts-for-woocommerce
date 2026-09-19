@@ -8,6 +8,8 @@ class WCCS_Settings {
 
 	private static $defaults = array(
 		'heading'                      => 'You might also like',
+		'max_suggestions'              => 4,
+		'suggestion_sort'              => 'priority',
 		'show_images'                  => 1,
 		'link_title'                   => 1,
 		'link_image'                   => 1,
@@ -116,6 +118,8 @@ class WCCS_Settings {
 
 		$new = array(
 			'heading'                   => isset( $in['heading'] ) ? sanitize_text_field( $in['heading'] ) : '',
+			'max_suggestions'           => isset( $in['max_suggestions'] ) ? max( 1, min( 20, (int) $in['max_suggestions'] ) ) : 4,
+			'suggestion_sort'           => in_array( isset( $in['suggestion_sort'] ) ? $in['suggestion_sort'] : '', array( 'priority', 'popularity', 'price_asc', 'price_desc', 'date' ), true ) ? $in['suggestion_sort'] : 'priority',
 			'show_images'               => ! empty( $in['show_images'] ) ? 1 : 0,
 			'link_title'                => ! empty( $in['link_title'] ) ? 1 : 0,
 			'link_image'                => ! empty( $in['link_image'] ) ? 1 : 0,
@@ -318,6 +322,8 @@ class WCCS_Settings {
 
 	private function render_settings_form() {
 		$heading                   = (string) self::get( 'heading' );
+		$max_suggestions           = (int) self::get( 'max_suggestions' );
+		$suggestion_sort           = (string) self::get( 'suggestion_sort' );
 		$show_images               = (int) self::get( 'show_images' );
 		$link_title                = (int) self::get( 'link_title' );
 		$link_image                = (int) self::get( 'link_image' );
@@ -376,6 +382,27 @@ class WCCS_Settings {
 								   value="<?php echo esc_attr( $heading ); ?>" class="wccs-grow"
 								   placeholder="<?php esc_attr_e( 'e.g. You might also like', 'cross-sell-with-discounts-for-woocommerce' ); ?>" />
 							<p class="wccs-desc"><?php esc_html_e( 'Shown once above all cross-sell suggestions (mini-cart and checkout). Leave empty = no heading.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_max_suggestions"><?php esc_html_e( 'Max. suggestions', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<input type="number" id="wccs_max_suggestions" name="wccs[max_suggestions]"
+								   value="<?php echo esc_attr( $max_suggestions ); ?>" min="1" max="20" step="1" style="width:90px;" />
+							<p class="wccs-desc"><?php esc_html_e( 'Maximum number of cross-sell suggestions shown in total (across all matching categories and tags). The combined list is sorted, then capped to this number.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_suggestion_sort"><?php esc_html_e( 'Sort suggestions by', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<select id="wccs_suggestion_sort" name="wccs[suggestion_sort]">
+								<option value="priority" <?php selected( $suggestion_sort, 'priority' ); ?>><?php esc_html_e( 'Priority (per-product setting)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="popularity" <?php selected( $suggestion_sort, 'popularity' ); ?>><?php esc_html_e( 'Popularity (total sales)', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="price_asc" <?php selected( $suggestion_sort, 'price_asc' ); ?>><?php esc_html_e( 'Price: low to high', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="price_desc" <?php selected( $suggestion_sort, 'price_desc' ); ?>><?php esc_html_e( 'Price: high to low', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								<option value="date" <?php selected( $suggestion_sort, 'date' ); ?>><?php esc_html_e( 'Newest first', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+							</select>
+							<p class="wccs-desc"><?php esc_html_e( 'Order of the combined suggestion list. Price uses the regular product price (variable products: the "from" price). The order can change with the cart contents.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 						</div>
 					</div>
 					<div class="wccs-field">
