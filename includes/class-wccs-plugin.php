@@ -65,6 +65,37 @@ class WCCS_Plugin {
 		add_action( 'created_product_cat', array( 'WCCS_Engine', 'bump_cache_version' ) );
 		add_action( 'edited_product_cat', array( 'WCCS_Engine', 'bump_cache_version' ) );
 		add_action( 'delete_product_cat', array( 'WCCS_Engine', 'bump_cache_version' ) );
+
+		// Upgrade-Notice zusätzlich in der Plugin-Übersicht (plugins.php) zeigen — Core
+		// rendert sie sonst nur unter „Dashboard → Aktualisierungen".
+		add_action( 'in_plugin_update_message-' . plugin_basename( WCCS_FILE ), array( $this, 'plugin_update_message' ), 10, 2 );
+	}
+
+	/**
+	 * Hängt die wp.org-Upgrade-Notice an die Update-Zeile auf der Plugins-Seite an.
+	 * WordPress rendert `upgrade_notice` von Haus aus nur unter „Aktualisierungen"
+	 * (update-core.php); hier wird sie zusätzlich inline auf plugins.php sichtbar.
+	 *
+	 * @param array  $plugin_data Plugin-Header-Daten (ungenutzt).
+	 * @param object $response    Update-Objekt aus dem update_plugins-Transient.
+	 */
+	public function plugin_update_message( $plugin_data, $response ) {
+		self::echo_upgrade_notice( $response );
+	}
+
+	/**
+	 * Gibt die Upgrade-Notice als hervorgehobene Zeile aus (für den Core-Hook
+	 * in_plugin_update_message-{plugin} auf plugins.php). Von Free UND Pro genutzt,
+	 * damit der Ausgabe-/Escaping-Code nur einmal existiert.
+	 *
+	 * @param object $response Update-Objekt aus dem update_plugins-Transient.
+	 */
+	public static function echo_upgrade_notice( $response ) {
+		if ( ! empty( $response->upgrade_notice ) ) {
+			echo ' <strong style="display:block;margin-top:.4em;color:#b32d2e;">'
+				. esc_html( wp_strip_all_tags( $response->upgrade_notice ) )
+				. '</strong>';
+		}
 	}
 
 	public function enqueue_assets() {
@@ -171,7 +202,8 @@ class WCCS_Plugin {
 	}
 
 	/** Hex (#rgb oder #rrggbb) → array( r, g, b ). */
-	private static function hex_to_rgb( $hex ) {
+	/** Hex-Farbe → [r,g,b]. public: auch vom Pro-Add-on genutzt (kein Duplikat). */
+	public static function hex_to_rgb( $hex ) {
 		$hex = ltrim( (string) $hex, '#' );
 		if ( 3 === strlen( $hex ) ) {
 			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
@@ -183,8 +215,8 @@ class WCCS_Plugin {
 		);
 	}
 
-	/** Kontrastierende Textfarbe (dunkel/hell) zur gegebenen Hintergrundfarbe. */
-	private static function contrast_color( $hex ) {
+	/** Kontrastierende Textfarbe (dunkel/hell) zur Hintergrundfarbe. public: von Pro mitgenutzt. */
+	public static function contrast_color( $hex ) {
 		list( $r, $g, $b ) = self::hex_to_rgb( $hex );
 		$luminance = ( 0.2126 * $r + 0.7152 * $g + 0.0722 * $b ) / 255;
 		return $luminance > 0.6 ? '#111111' : '#ffffff';

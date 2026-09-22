@@ -160,16 +160,22 @@ class WCCS_Diagnostics {
 		echo '<h2>' . esc_html__( '3. Trigger terms (categories &amp; tags)', 'cross-sell-with-discounts-for-woocommerce' ) . '</h2>';
 		echo '<p class="description">' . esc_html__( 'A cross-sell product is suggested (and its discount applies) as soon as the cart contains a product from one of its target categories or target tags. No separate activation of the category or tag is required.', 'cross-sell-with-discounts-for-woocommerce' ) . '</p>';
 
-		// Alle freigeschalteten Cross-Sell-Produkte einmal holen.
+		// Alle freigeschalteten Cross-Sell-Produkte einmal holen. Reine Admin-Diagnose
+		// (selten aufgerufen, kein Frontend-Hot-Path) — die Meta-Abfrage über ALLE
+		// Cross-Sell-Produkte ist hier gewollt.
 		$enabled = get_posts( array(
 			'post_type'      => 'product',
 			'post_status'    => 'publish',
-			// phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page
+			// phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Admin-Diagnose braucht alle Cross-Sell-Produkte.
 			'posts_per_page' => -1,
 			'fields'         => 'ids',
-			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-			'meta_key'       => WCCS_Plugin::META_ENABLED,
-			'meta_value'     => 'yes',
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Admin-Diagnose, keine Frontend-Abfrage.
+			'meta_query'     => array(
+				array(
+					'key'   => WCCS_Plugin::META_ENABLED,
+					'value' => 'yes',
+				),
+			),
 		) );
 
 		if ( empty( $enabled ) ) {

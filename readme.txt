@@ -1,89 +1,164 @@
-=== Cross-Sell with Discounts for WooCommerce ===
+=== Cross-Sell with Discounts for WooCommerce – Upsells, Related Products & Cart Offers ===
 Contributors: sergej7
-Tags: cross-sell, upsell, discount, woocommerce, cart
+Tags: woocommerce, cross-sell, upsell, related-products, product-recommendations
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.15.0
+Stable tag: 1.15.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Category-based cross-sell suggestions with optional discounts and badges in the mini-cart, cart, and checkout — as a list, slider, or grid.
+WooCommerce cross-sell & upsell: show related products with automatic discounts in the mini-cart, cart and checkout — added in one click.
 
 == Description ==
 
-**Cross-Sell with Discounts for WooCommerce** shows the right add-on products at the moment customers are ready to buy — in the mini-cart, on the cart page, and at checkout — with an optional automatic discount and a savings badge.
+Increase your WooCommerce **average order value** with **cross-sell and upsell** offers and automatic discounts. Cross-Sell with Discounts for WooCommerce recommends **related products** in the **mini-cart, cart and checkout** — exactly when customers are ready to buy. Create **category-based product recommendations**, add an optional **automatic discount** and let customers add items with **one click** — no coupon codes and no page reloads.
 
-You decide which products are suggested and which category triggers them. As soon as a customer has a product from a trigger category in the cart, the matching cross-sell products appear as one-click suggestions. The discount applies automatically while a trigger product is in the cart, and disappears when it is removed — no coupon codes needed.
+= Show a matching offer at the perfect moment =
 
-The plugin is **theme-neutral**: it uses the standard WooCommerce mini-cart hook and works with Storefront, Astra, Kadence and other common themes. For themes without a matching mini-cart hook (or block themes), a shortcode and a block are provided. Optional adapters keep full compatibility with the **Flatsome** theme and the **WooFood** plugin.
+**Example:** A customer adds a **suitcase** to the cart. The plugin automatically recommends a matching **luggage strap** or **travel organizer** at **15% off**. The offer appears in the mini-cart, cart or checkout and is added with **one click** — the discount applies automatically as long as the suitcase stays in the cart.
 
 = Key features =
 
-* Category-based cross-sell suggestions — configure the trigger category per product.
-* Optional automatic discount per product (0–100 %), shown with a struck-through original price and a savings badge.
-* One-click "add to cart" without a page reload (AJAX), including in the block checkout (Store API).
-* Suggestions in the mini-cart, on the cart page, and at checkout — each location can be toggled on or off individually.
-* Three display layouts: a stacked **list**, a horizontal **slider** (swipe/drag, with dots or arrow controls), or a responsive **grid** with a per-location maximum column count and automatic card widths for any theme.
-* Grid image format — landscape 4:3, square 1:1, or portrait 3:4 (full-tile image with the title, price and controls overlaid), with overlay styles for the portrait format: soft gradient, frosted reveal-on-hover, or a solid bar with adjustable colour and opacity.
-* Optional quantity selector, an "add to cart" button with a custom label, icon, icon-only mode, and colour.
-* Per-page rule to hide suggestions once a cross-sell product is already in the cart.
-* A global heading above the suggestions, plus per-product short description, image, and link options.
-* Works with the classic **and** the block-based cart/checkout.
-* HPOS (High-Performance Order Storage) compatible.
-* Query result caching with automatic invalidation for fast mini-cart and checkout on large catalogs.
-* Diagnostics tab explaining why suggestions do (or do not) appear, with a preview simulation that never touches the live cart.
+* **Category-based product recommendations** – show relevant add-ons based on what is already in the cart.
+* **Automatic cross-sell discounts** – an optional percentage discount, no coupon codes needed.
+* **Mini-cart, cart and checkout placement** – offers at the moments that matter (classic *and* block checkout).
+* **One-click AJAX add to cart** – add suggestions without leaving or reloading the page.
+* **Global limit and smart sorting** – cap the number of suggestions and sort by priority, popularity, price or newest.
+* **List, slider or grid layouts** – with image formats (4:3, 1:1, 3:4), overlay styles and full card styling (colours, border, badge).
+* **Replace WooCommerce's native output** – optionally hide WooCommerce's own cross-sells and "Related products", so only your curated offers show.
+* **Custom product presentation** – heading, description, image, link, button label/icon and discount badge.
+* **Flexible display rules** – locations, per-product priority and how many recommendations appear.
+* **Shortcode** `[wccs_cross_sell]` to place suggestions anywhere.
 
-= How the discount works =
+= Where offers appear =
 
-The discount is a price reduction on the cart item, not a WooCommerce coupon, so it combines cleanly with coupons. An active sale price stays the basis: the cross-sell discount is calculated from the lower of the regular and sale price and never undercuts the sale price.
+Offers are shown in the **mini-cart drawer**, on the **cart page** and during **checkout** — including the WooCommerce **block checkout**. You decide where each location is active.
 
-= Pro add-on =
+= How it works in three steps =
 
-A separate **Pro** add-on adds role-based discounts: give individual user roles an extra discount on cross-sell products, configurable per role (percentage and "add" or "replace" mode), with optional per-product overrides. The free plugin works fully on its own; the Pro add-on is optional.
+1. Open a product, go to the **Cross-Selling** tab and tick "Use as cross-sell".
+2. Choose the **trigger categories** and, optionally, an **automatic discount** in percent.
+3. As soon as a customer has a product from one of those categories in the cart, your product is suggested — with its discount.
+
+= Why use this instead of standard WooCommerce cross-sells? =
+
+WooCommerce's built-in cross-sells must be assigned **manually per product**, offer **no discount** and only appear **on the cart page**. This plugin adds **category-based triggers** (no per-product linking), an **automatic discount**, placement in the **mini-cart, cart and checkout**, **one-click** adding and multiple layouts — and can even **hide WooCommerce's own cross-sells and related products** so only your offers show.
+
+= Perfect for WooCommerce stores selling =
+
+* Fashion and matching accessories
+* Electronics and accessories
+* Food, drinks and complementary products
+* Cosmetics and personal-care products
+* Suitcases, bags and travel accessories
+* Gift items and product add-ons
+* Replacement parts and consumables
+* Subscription boxes, B2B and wholesale stores
+
+= Compatibility and performance =
+
+* Classic and block checkout support
+* HPOS (High-Performance Order Storage) compatible
+* Works with common WooCommerce themes (Storefront, Astra, Kadence and more); optional adapters for the **Flatsome** theme and the **WooFood** plugin
+* Built-in diagnostics and live preview that never touches the live cart
+* Optimized query caching for larger product catalogs
+* Translation-ready
+
+= Free and Pro =
+
+**The free version includes all essential cross-selling features.** No account, external service or Pro subscription is required.
+
+**The optional Pro add-on** adds **product-tag triggers**, **automatic tiered discounts** (by cart subtotal), **role-based pricing** for wholesale customers, members or staff, **time-limited discounts**, **display visibility rules** (show a cross-sell only within a time window and/or to specific user roles) and a **Quick-View variant picker** for variable products.
+
+= Privacy and data =
+
+The plugin runs **entirely inside your WordPress installation**. It does **not** send customer or shop data to any external service, requires **no account or SaaS connection** and creates **no custom database tables** (it uses post meta, options and transients only).
 
 == Installation ==
 
-1. Upload the `cross-sell-with-discounts-for-woocommerce` folder to `/wp-content/plugins/`, or install it through the WordPress Plugins screen.
-2. Activate the plugin through the **Plugins** menu in WordPress. WooCommerce must be installed and active.
-3. Configure suggestions on two levels:
-   * **Per product** (Cross-Selling tab in the product editor): enable the product as a suggestion, set an optional discount, priority, short description, and the trigger categories.
-   * **Per category** (category editor): enable the category as a trigger and set how many suggestions it contributes.
-4. Set the global display under **WooCommerce → Cross-Sell**: heading, button label/icon, display locations (mini-cart / cart / checkout), and performance/caching options.
+1. Upload the `cross-sell-with-discounts-for-woocommerce` folder to `/wp-content/plugins/`, or install it from the WordPress Plugins screen.
+2. Activate the plugin through the **Plugins** menu. WooCommerce must be installed and active.
+3. Open a product, go to the **Cross-Selling** tab, tick "Use as cross-sell", set an optional **discount** and **priority**, a short description, and the **trigger categories**.
+4. Configure the global display under **WooCommerce → Cross-Sell**: heading, layout (list / slider / grid), button label/icon, display locations (mini-cart / cart / checkout), the **maximum number of suggestions** and their **sorting**, plus performance/caching options.
 
 == Frequently Asked Questions ==
 
-= Does it work with my theme? =
+= How do I add cross-sells and upsells in WooCommerce? =
 
-Yes. The plugin uses the standard WooCommerce mini-cart hook and works with common themes such as Storefront, Astra, and Kadence. For themes without a matching mini-cart hook or for block themes, use the `[wccs_cross_sell]` shortcode or the "Cross-Sell Suggestions" block. A dedicated adapter keeps full Flatsome compatibility.
+Open any product, go to the **Cross-Selling** tab, tick "Use as cross-sell" and choose the **trigger categories**. Whenever a customer has a product from one of those categories in the cart, your product is recommended as a cross-sell in the mini-cart, cart and checkout.
 
-= Can I change how the suggestions look? =
+= How can I increase the average order value in WooCommerce? =
 
-Yes. Under **WooCommerce → Cross-Sell → Layout** you can choose a stacked list, a horizontal slider (with dots or arrow controls), or a responsive grid. For the grid you set the maximum columns per location (mini-cart, cart, checkout) and an image format (landscape 4:3, square 1:1, or portrait 3:4); card widths are calculated automatically for your theme. You can also set the heading, the add-to-cart button label/icon/colour, and show or hide the quantity selector.
+Show relevant **related products** at the moment of purchase and add an optional **automatic discount**. Well-placed, one-click cross-sell offers in the mini-cart, cart and checkout are a proven way to lift the average order value without discount codes or extra campaigns.
+
+= Can I use cross-sell suggestions without offering a discount? =
+
+Yes. The discount is optional — leave it empty (or 0) and the product is simply recommended without a price change.
+
+= Can I select individual products as triggers? =
+
+No. Triggers are **category-based**, which keeps rules low-maintenance. The optional Pro add-on additionally lets you trigger by **product tag**.
+
+= How many cross-sell products can be displayed? =
+
+There is a global **"Maximum suggestions"** setting (1–20, default 4). The combined list is sorted (by priority, popularity, price or newest) and then capped to that number.
+
+= Does it support variable products? =
+
+Yes. Variable products show a "Choose option" link and a "from" price. The Pro add-on adds in-place variant selection and a Quick-View popup.
+
+= Does it work with sale prices? =
+
+Yes. The cross-sell discount is applied on top of the current price — if the product is on sale, it is calculated from the sale price (never from the higher regular price). The original price is shown struck through.
+
+= Is the discount a coupon? Can customers combine it with a coupon? =
+
+No, it is a price reduction applied to the cart item — so it combines cleanly with WooCommerce coupons. A trigger product must be in the cart for the discount to apply.
+
+= Can I display suggestions using a shortcode? =
+
+Yes — use `[wccs_cross_sell]` to place suggestions anywhere, which is handy for block themes or custom templates.
+
+= Does it work with my theme and with page builders? =
+
+Yes. The plugin uses the standard WooCommerce mini-cart, cart and checkout hooks and works with common themes such as Storefront, Astra, Kadence and Flatsome (a dedicated adapter keeps full Flatsome compatibility). Because suggestions render through WooCommerce — or via the `[wccs_cross_sell]` shortcode — they work independently of Elementor and other page builders.
 
 = Does it support the block-based cart and checkout? =
 
 Yes. Suggestions are rendered after the checkout block (hydration-safe), and adding a product refreshes the Store API cart and totals without a page reload.
 
-= Is the discount a coupon? =
+= Can I change how the suggestions look? =
 
-No. It is a price reduction applied to the cart item, so it combines cleanly with WooCommerce coupons. A trigger product must be in the cart for the discount to apply.
+Yes. Under **WooCommerce → Cross-Sell → Layout** you can choose a stacked list, a horizontal slider (dots or arrows), or a responsive grid with image formats (4:3, 1:1, 3:4) and overlay styles. You can also set the heading, the add-to-cart button label/icon/colour, card colours and border, and show or hide the quantity selector.
+
+= Does the plugin send customer or shop data to an external service? =
+
+No. The free plugin runs entirely inside your WordPress installation and requires no external account or SaaS connection.
+
+= What happens when the trigger product is removed from the cart? =
+
+The suggestion and its automatic discount are removed immediately — everything is recalculated on each cart update, including at checkout.
 
 = What happens to my data when I uninstall? =
 
-Deleting the plugin (not just deactivating it) removes all of its data: the settings option, product metas, and category metas — multisite-wide. There are no custom tables or cron events.
+Deleting the plugin (not just deactivating it) removes all of its data — the settings option, product metas and any legacy category metas — site-wide. There are no custom database tables and no cron events.
 
 = Can I give specific user roles an extra discount? =
 
-That is provided by the optional Pro add-on (role-based discounts, per role, with per-product overrides). The free plugin does not include role discounts.
+That is provided by the optional Pro add-on (role-based pricing per role, with per-product overrides). The free plugin does not include role discounts.
 
 == Screenshots ==
 
-1. Cross-sell suggestions in the mini-cart — choose a stacked list, an animated slider, or a responsive grid layout.
-2. Grid layout in the off-canvas mini-cart, with a customizable heading, an optional per-product discount, and full control over which elements are shown.
-3. Optional info badge with a tooltip (Pro) — a simple message, or a dynamic message based on the applied discount rules.
+1. Cross-sell suggestions in the mini-cart — choose a stacked list, an animated slider or a responsive grid, with a discount badge and one-click add.
+2. Grid layout in the off-canvas mini-cart, with a customizable heading and an optional per-product discount.
+3. Optional info badge with a tooltip (Pro) — a simple message, or a dynamic message based on the applied discount.
 
 == Changelog ==
+
+= 1.15.1 =
+* Improvement: The "new version available" notice now also appears inline on the Plugins screen (not only under Dashboard → Updates).
+* Maintenance: Internal code cleanups and a diagnostics query improvement; no functional changes.
 
 = 1.15.0 =
 * New: Global "Maximum cross-sell suggestions" and "Sort suggestions by" settings — sort the whole suggestion list by priority, popularity (total sales), price (low to high / high to low) or newest, then cap it to a single overall maximum.
@@ -131,12 +206,15 @@ That is provided by the optional Pro add-on (role-based discounts, per role, wit
 = 1.12.0 =
 * Initial public release on WordPress.org.
 * Category-based cross-sell suggestions with optional per-product discount and savings badge.
-* Theme-neutral rendering with a shortcode and block; optional Flatsome and WooFood adapters.
+* Theme-neutral rendering with a shortcode; optional Flatsome and WooFood adapters.
 * Classic and block-based cart/checkout support; HPOS compatible.
 * Per-location display toggles (mini-cart / cart / checkout) and per-page "limit" rules.
 * Global heading, query caching with automatic invalidation, and a diagnostics tab.
 
 == Upgrade Notice ==
+
+= 1.15.1 =
+Maintenance update: the update notice now also shows on the Plugins screen, plus internal cleanups. No configuration changes.
 
 = 1.15.0 =
 New global "maximum suggestions" and sorting options (priority, popularity, price, newest). Note: the per-category enable/limit screen was removed — every target category you set now triggers, capped by the new global maximum.
