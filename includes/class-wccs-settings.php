@@ -40,6 +40,7 @@ class WCCS_Settings {
 		'hide_wc_cross_sells'          => 0,
 		'hide_wc_related'              => 0,
 		'woofood_compat'               => 0,
+		'exclude_coupons'              => 0,
 		'exclude_prefetch_cart'        => 0,
 		'exclude_prefetch_checkout'    => 0,
 		'exclude_prefetch_account'     => 0,
@@ -150,6 +151,7 @@ class WCCS_Settings {
 			'hide_wc_cross_sells'       => ! empty( $in['hide_wc_cross_sells'] ) ? 1 : 0,
 			'hide_wc_related'           => ! empty( $in['hide_wc_related'] ) ? 1 : 0,
 			'woofood_compat'            => ! empty( $in['woofood_compat'] ) ? 1 : 0,
+			'exclude_coupons'           => ! empty( $in['exclude_coupons'] ) ? 1 : 0,
 			'exclude_prefetch_cart'     => ! empty( $in['exclude_prefetch_cart'] ) ? 1 : 0,
 			'exclude_prefetch_checkout' => ! empty( $in['exclude_prefetch_checkout'] ) ? 1 : 0,
 			'exclude_prefetch_account'  => ! empty( $in['exclude_prefetch_account'] ) ? 1 : 0,
@@ -354,6 +356,7 @@ class WCCS_Settings {
 		$hide_wc_cross_sells       = (int) self::get( 'hide_wc_cross_sells' );
 		$hide_wc_related           = (int) self::get( 'hide_wc_related' );
 		$woofood_compat            = (int) self::get( 'woofood_compat' );
+		$exclude_coupons           = (int) self::get( 'exclude_coupons' );
 		$exclude_prefetch_cart     = (int) self::get( 'exclude_prefetch_cart' );
 		$exclude_prefetch_checkout = (int) self::get( 'exclude_prefetch_checkout' );
 		$exclude_prefetch_account  = (int) self::get( 'exclude_prefetch_account' );
@@ -381,7 +384,7 @@ class WCCS_Settings {
 							<input type="text" id="wccs_heading" name="wccs[heading]"
 								   value="<?php echo esc_attr( $heading ); ?>" class="wccs-grow"
 								   placeholder="<?php esc_attr_e( 'e.g. You might also like', 'cross-sell-with-discounts-for-woocommerce' ); ?>" />
-							<p class="wccs-desc"><?php esc_html_e( 'Shown once above all cross-sell suggestions (mini-cart and checkout). Leave empty = no heading.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+							<p class="wccs-desc"><?php esc_html_e( 'Shown once above all Cross-Sell suggestions (mini-cart, cart page and checkout). Leave empty = no heading.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 						</div>
 					</div>
 					<div class="wccs-field">
@@ -739,6 +742,29 @@ class WCCS_Settings {
 				</div>
 			</div>
 
+			<div class="wccs-card">
+				<div class="wccs-card-head">
+					<i class="wccs-card-ic">💸</i>
+					<div class="wccs-card-title">
+						<h3><?php esc_html_e( 'Discounts', 'cross-sell-with-discounts-for-woocommerce' ); ?></h3>
+						<p><?php esc_html_e( 'How cross-sell discounts interact with other price reductions.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+					</div>
+				</div>
+				<div class="wccs-card-body">
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Coupons', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<label class="wccs-switch">
+								<input type="checkbox" name="wccs[exclude_coupons]" value="1" <?php checked( $exclude_coupons, 1 ); ?> />
+								<span class="wccs-track"></span>
+								<span><?php esc_html_e( 'Do not apply coupons to items that already have a cross-sell discount.', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+							</label>
+							<p class="wccs-desc"><?php esc_html_e( 'Off (default): coupons are applied on top of the cross-sell discount. On: discounted items are left out of every coupon type. If only some items of a cart line are discounted (quantity limit), the coupon still applies to the items at the regular price. Requires WooCommerce 8.8 or later.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+				</div>
+			</div>
+
 			<?php
 			/**
 			 * Schnittstelle für Add-ons (Pro): eigene Einstellungs-Sektionen hier ausgeben
@@ -788,7 +814,7 @@ class WCCS_Settings {
 								<span class="wccs-track"></span>
 								<span><?php esc_html_e( 'Cache the result of the suggestion queries (recommended).', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
 							</label>
-							<p class="wccs-desc"><?php esc_html_e( 'Speeds up rendering in the mini-cart and checkout, especially with large product catalogs. The cache refreshes automatically as soon as you save or delete a product or a cross-sell category. Disable only for debugging.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+							<p class="wccs-desc"><?php esc_html_e( 'Speeds up rendering of the Cross-Sell suggestions, especially with large product catalogs. The cache refreshes automatically as soon as you save or delete a product, a product category or a product tag. Disable only for debugging.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 						</div>
 					</div>
 					<div class="wccs-field">

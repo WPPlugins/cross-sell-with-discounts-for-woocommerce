@@ -20,6 +20,21 @@ class WCCS_Product_Settings {
 		wp_enqueue_script( 'wccs-admin-product', WCCS_URL . 'assets/js/wccs-admin-product.js', array( 'jquery' ), WCCS_VERSION, true );
 		wp_localize_script( 'wccs-admin-product', 'wccsProduct', array(
 			'targetSelect' => WCCS_Plugin::META_TARGET_CAT,
+			'qtyMode'      => WCCS_Plugin::META_QTY_MODE,
+			'qtyMax'       => WCCS_Plugin::META_QTY_MAX,
+		) );
+	}
+
+	/**
+	 * Modi der Mengenbegrenzung (Schlüssel => Label). Single Source für das Admin-
+	 * Select und die Validierung beim Speichern; Add-ons ergänzen Modi per Filter.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function qty_limit_modes() {
+		return (array) apply_filters( 'wccs_qty_limit_modes', array(
+			''      => __( 'Unlimited', 'cross-sell-with-discounts-for-woocommerce' ),
+			'fixed' => __( 'Fixed maximum per order', 'cross-sell-with-discounts-for-woocommerce' ),
 		) );
 	}
 
@@ -40,6 +55,8 @@ class WCCS_Product_Settings {
 		$discount   = get_post_meta( $post->ID, WCCS_Plugin::META_DISCOUNT, true );
 		$priority   = get_post_meta( $post->ID, WCCS_Plugin::META_PRIORITY, true );
 		$short_desc = get_post_meta( $post->ID, WCCS_Plugin::META_SHORT_DESC, true );
+		$qty_mode   = (string) get_post_meta( $post->ID, WCCS_Plugin::META_QTY_MODE, true );
+		$qty_max    = get_post_meta( $post->ID, WCCS_Plugin::META_QTY_MAX, true );
 		$target_ids = get_post_meta( $post->ID, WCCS_Plugin::META_TARGET_CAT, true );
 		$target_ids = is_array( $target_ids ) ? array_map( 'intval', $target_ids ) : array();
 
@@ -58,7 +75,7 @@ class WCCS_Product_Settings {
 				woocommerce_wp_checkbox( array(
 					'id'          => WCCS_Plugin::META_ENABLED,
 					'label'       => __( 'Use as cross-sell', 'cross-sell-with-discounts-for-woocommerce' ),
-					'description' => __( 'This product can appear as a cross-sell suggestion in the mini-cart and checkout.', 'cross-sell-with-discounts-for-woocommerce' ),
+					'description' => __( 'This product can appear as a Cross-Sell suggestion in the mini-cart, on the cart page and at checkout.', 'cross-sell-with-discounts-for-woocommerce' ),
 					'value'       => $enabled ? 'yes' : 'no',
 				) );
 
@@ -70,6 +87,26 @@ class WCCS_Product_Settings {
 					'type'              => 'number',
 					'value'             => $discount,
 					'custom_attributes' => array( 'step' => '0.01', 'min' => '0', 'max' => '100' ),
+				) );
+
+				woocommerce_wp_select( array(
+					'id'          => WCCS_Plugin::META_QTY_MODE,
+					'label'       => __( 'Discounted quantity', 'cross-sell-with-discounts-for-woocommerce' ),
+					'description' => __( 'How many items of this product get the cross-sell discount per order. Additional items are charged at the regular price.', 'cross-sell-with-discounts-for-woocommerce' ),
+					'desc_tip'    => true,
+					'value'       => $qty_mode,
+					'options'     => self::qty_limit_modes(),
+				) );
+
+				woocommerce_wp_text_input( array(
+					'id'                => WCCS_Plugin::META_QTY_MAX,
+					'label'             => __( 'Maximum quantity', 'cross-sell-with-discounts-for-woocommerce' ),
+					'description'       => __( 'Maximum number of discounted items per order.', 'cross-sell-with-discounts-for-woocommerce' ),
+					'desc_tip'          => true,
+					'type'              => 'number',
+					'value'             => $qty_max,
+					'placeholder'       => '1',
+					'custom_attributes' => array( 'step' => '1', 'min' => '1' ),
 				) );
 
 				woocommerce_wp_text_input( array(
@@ -152,6 +189,13 @@ class WCCS_Product_Settings {
 		$discount = isset( $_POST[ WCCS_Plugin::META_DISCOUNT ] ) ? sanitize_text_field( wp_unslash( $_POST[ WCCS_Plugin::META_DISCOUNT ] ) ) : '';
 		$discount = ( '' === $discount ) ? '' : max( 0, min( 100, floatval( $discount ) ) );
 		update_post_meta( $post_id, WCCS_Plugin::META_DISCOUNT, $discount );
+
+		$qty_mode = isset( $_POST[ WCCS_Plugin::META_QTY_MODE ] ) ? sanitize_key( wp_unslash( $_POST[ WCCS_Plugin::META_QTY_MODE ] ) ) : '';
+		$qty_mode = array_key_exists( $qty_mode, self::qty_limit_modes() ) ? $qty_mode : '';
+		update_post_meta( $post_id, WCCS_Plugin::META_QTY_MODE, $qty_mode );
+
+		$qty_max = isset( $_POST[ WCCS_Plugin::META_QTY_MAX ] ) ? absint( wp_unslash( $_POST[ WCCS_Plugin::META_QTY_MAX ] ) ) : 0;
+		update_post_meta( $post_id, WCCS_Plugin::META_QTY_MAX, max( 1, $qty_max ) );
 
 		$priority = isset( $_POST[ WCCS_Plugin::META_PRIORITY ] ) ? intval( wp_unslash( $_POST[ WCCS_Plugin::META_PRIORITY ] ) ) : 0;
 		update_post_meta( $post_id, WCCS_Plugin::META_PRIORITY, $priority );

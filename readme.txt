@@ -4,7 +4,7 @@ Tags: woocommerce, cross-sell, upsell, related-products, product-recommendations
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.15.1
+Stable tag: 1.16.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,8 @@ Increase your WooCommerce **average order value** with **cross-sell and upsell**
 
 * **Category-based product recommendations** – show relevant add-ons based on what is already in the cart.
 * **Automatic cross-sell discounts** – an optional percentage discount, no coupon codes needed.
+* **Discount quantity limit** – optionally discount only a set number of items per order; extra items are charged at the regular price.
+* **Coupon control** – let coupons combine with cross-sell discounts or keep them off already discounted items.
 * **Mini-cart, cart and checkout placement** – offers at the moments that matter (classic *and* block checkout).
 * **One-click AJAX add to cart** – add suggestions without leaving or reloading the page.
 * **Global limit and smart sorting** – cap the number of suggestions and sort by priority, popularity, price or newest.
@@ -38,8 +40,16 @@ Offers are shown in the **mini-cart drawer**, on the **cart page** and during **
 = How it works in three steps =
 
 1. Open a product, go to the **Cross-Selling** tab and tick "Use as cross-sell".
-2. Choose the **trigger categories** and, optionally, an **automatic discount** in percent.
+2. Choose the **trigger categories** and, optionally, an **automatic discount** in percent — limited to a number of items per order if you like.
 3. As soon as a customer has a product from one of those categories in the cart, your product is suggested — with its discount.
+
+= Keep your margins under control =
+
+Cross-sell discounts should win extra sales, not give your margin away.
+
+* **Discount quantity limit** – give the discount to a fixed number of items per order (for example one discounted drink per order); any further items are charged at the regular price. The cart shows both parts separately, so every amount adds up exactly.
+* **Coupon control** – decide whether WooCommerce coupons combine with the cross-sell discount or skip items that are already discounted.
+* **Transparent orders** – every order line records the applied cross-sell discount (e.g. "Cross-sell discount: -10% on 2 of 4"), visible in the order admin, order emails and the customer account.
 
 = Why use this instead of standard WooCommerce cross-sells? =
 
@@ -69,7 +79,7 @@ WooCommerce's built-in cross-sells must be assigned **manually per product**, of
 
 **The free version includes all essential cross-selling features.** No account, external service or Pro subscription is required.
 
-**The optional Pro add-on** adds **product-tag triggers**, **automatic tiered discounts** (by cart subtotal), **role-based pricing** for wholesale customers, members or staff, **time-limited discounts**, **display visibility rules** (show a cross-sell only within a time window and/or to specific user roles) and a **Quick-View variant picker** for variable products.
+**The optional Pro add-on** adds **product-tag triggers**, **automatic tiered discounts** (by cart subtotal), **role-based pricing** for wholesale customers, members or staff, **time-limited discounts**, **display visibility rules** (show a cross-sell only within a time window and/or to specific user roles), a **discounted quantity matched to the trigger** (one discounted item per trigger item — e.g. two burgers, two discounted drinks) and a **Quick-View variant picker** for variable products.
 
 = Privacy and data =
 
@@ -114,7 +124,11 @@ Yes. The cross-sell discount is applied on top of the current price — if the p
 
 = Is the discount a coupon? Can customers combine it with a coupon? =
 
-No, it is a price reduction applied to the cart item — so it combines cleanly with WooCommerce coupons. A trigger product must be in the cart for the discount to apply.
+No, it is a price reduction applied to the cart item. By default it combines with WooCommerce coupons; under **WooCommerce → Cross-Sell → Discounts** you can keep coupons off items that already have a cross-sell discount instead. A trigger product must be in the cart for the discount to apply.
+
+= Can I limit how many items get the discount? =
+
+Yes. On the product's **Cross-Selling** tab, set **"Discounted quantity"** to a fixed maximum per order — further items of that product are charged at the regular price, and the cart shows both parts separately. The Pro add-on can instead give one discounted item per trigger item in the cart.
 
 = Can I display suggestions using a shortcode? =
 
@@ -155,6 +169,15 @@ That is provided by the optional Pro add-on (role-based pricing per role, with p
 3. Optional info badge with a tooltip (Pro) — a simple message, or a dynamic message based on the applied discount.
 
 == Changelog ==
+
+= 1.16.0 =
+* New: Discounted quantity limit — per product, give the cross-sell discount only to a fixed number of items per order; additional items are charged at the regular price. Partly discounted cart lines show both parts ("2 × discounted, 1 × regular"), so every amount adds up exactly.
+* New: Optional setting to keep coupons off items that already have a cross-sell discount (WooCommerce → Cross-Sell → Discounts). Off by default, so coupons combine as before; in a partly discounted line the coupon still applies to the regular-price items. Requires WooCommerce 8.8 or later.
+* New: Orders record the cross-sell discount per line item (e.g. "Cross-sell discount: -10% on 2 of 4"), shown in the order admin, order emails and the customer account.
+* Fix: At checkout, the slider bullets and the full-width last card now update after a suggestion is added.
+* Improvement: The update notice on the Plugins screen uses a calmer amber colour.
+* Improvement: Admin texts that still mentioned only the mini-cart and checkout were updated. Tested with WooCommerce 11.1.
+* Developer: New filters `wccs_qty_limit_modes` and `wccs_discount_qty_limit`, and `WCCS_Engine::trigger_quantity_for()` for add-ons.
 
 = 1.15.1 =
 * Improvement: The "new version available" notice now also appears inline on the Plugins screen (not only under Dashboard → Updates).
@@ -212,6 +235,9 @@ That is provided by the optional Pro add-on (role-based pricing per role, with p
 * Global heading, query caching with automatic invalidation, and a diagnostics tab.
 
 == Upgrade Notice ==
+
+= 1.16.0 =
+New: limit how many items get the cross-sell discount, optionally keep coupons off discounted items, and see the discount on each order line. Existing behaviour is unchanged until you enable these options.
 
 = 1.15.1 =
 Maintenance update: the update notice now also shows on the Plugins screen, plus internal cleanups. No configuration changes.

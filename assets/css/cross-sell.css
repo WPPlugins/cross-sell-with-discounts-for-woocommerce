@@ -327,6 +327,19 @@ a.wccs-item-title:hover {
 	padding: 1px 5px;
 }
 
+/* Mengenbegrenzung: Hinweis auf der Karte („Rabatt für bis zu 2 Stück") */
+.wccs-qty-note {
+	display: block;
+	font-size: 0.85em;
+	font-weight: 400;
+	opacity: 0.75;
+}
+
+/* Teilrabatt im Warenkorb/Mini-Cart: „2 × rabattiert" und „1 × regulär" untereinander */
+.wccs-split-line {
+	display: block;
+}
+
 /* Checkout- und Warenkorb-Seiten-Kontext (breitere Bereiche → Grid statt Liste) */
 .wccs-context-checkout,
 .wccs-context-cart {

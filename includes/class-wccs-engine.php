@@ -373,9 +373,10 @@ class WCCS_Engine {
 
 	/**
 	 * Request-Level-Memo je Taxonomie: Term-ID (inkl. Eltern-Terme bei hierarchischen
-	 * Taxonomien) → [ product_id => true ] der Warenkorb-Produkte, die diesen Term
-	 * beisteuern. Einmal pro Request gebaut; erlaubt die Trigger-Prüfung je Produkt
-	 * ohne erneuten Cart-Durchlauf.
+	 * Taxonomien) → [ product_id => Menge ] der Warenkorb-Produkte, die diesen Term
+	 * beisteuern (Menge = Summe aller Warenkorbzeilen dieses Produkts). Einmal pro
+	 * Request gebaut; erlaubt Trigger-Prüfung und Trigger-Menge je Produkt ohne
+	 * erneuten Cart-Durchlauf.
 	 */
 	private static $cart_term_maps = array();
 
@@ -387,7 +388,7 @@ class WCCS_Engine {
 	/**
 	 * Term→Produkte-Map des Warenkorbs für eine Taxonomie (memoisiert je Taxonomie).
 	 *
-	 * @return array<int,array<int,bool>>
+	 * @return array<int,array<int,int>>
 	 */
 	private static function cart_term_map( $taxonomy, $with_ancestors ) {
 		if ( isset( self::$cart_term_maps[ $taxonomy ] ) ) {
@@ -395,8 +396,13 @@ class WCCS_Engine {
 		}
 		$map = array();
 		if ( function_exists( 'WC' ) && WC()->cart ) {
+			// Mengen je Produkt bündeln (mehrere Zeilen, z. B. Varianten, zählen zusammen).
+			$qty_by_pid = array();
 			foreach ( WC()->cart->get_cart() as $item ) {
-				$pid   = (int) $item['product_id'];
+				$pid                = (int) $item['product_id'];
+				$qty_by_pid[ $pid ] = ( isset( $qty_by_pid[ $pid ] ) ? $qty_by_pid[ $pid ] : 0 ) + (int) $item['quantity'];
+			}
+			foreach ( $qty_by_pid as $pid => $qty ) {
 				$terms = wp_get_post_terms( $pid, $taxonomy, array( 'fields' => 'ids' ) );
 				if ( ! is_array( $terms ) ) {
 					continue;
@@ -411,7 +417,7 @@ class WCCS_Engine {
 					}
 				}
 				foreach ( array_keys( $collected ) as $t ) {
-					$map[ $t ][ $pid ] = true;
+					$map[ $t ][ $pid ] = (int) $qty;
 				}
 			}
 		}
@@ -420,12 +426,18 @@ class WCCS_Engine {
 	}
 
 	/**
-	 * Liegt ein ANDERES Produkt im Warenkorb, dessen (Eltern-)Term in einer der
-	 * Ziel-Listen des Produkts fällt — über ALLE Trigger-Taxonomien? Self-Ausschluss
-	 * bleibt erhalten (ein Produkt triggert sich nicht selbst).
+	 * Trigger-Produkte im Warenkorb für ein Produkt: alle ANDEREN Warenkorb-Produkte,
+	 * deren (Eltern-)Term in einer Ziel-Liste des Produkts liegt — über ALLE
+	 * Trigger-Taxonomien, jedes Produkt nur einmal (auch wenn es über mehrere Terme
+	 * passt). Self-Ausschluss: ein Produkt triggert sich nicht selbst.
+	 *
+	 * @param int  $product_id Produkt-ID.
+	 * @param bool $first_only Nach dem ersten Treffer abbrechen (reine Anwesenheitsprüfung).
+	 * @return array<int,int> product_id => Menge.
 	 */
-	private static function trigger_present_for( $product_id ) {
+	private static function trigger_contributors( $product_id, $first_only = false ) {
 		$product_id = (int) $product_id;
+		$found      = array();
 		foreach ( self::trigger_taxonomies() as $taxonomy => $cfg ) {
 			$targets = get_post_meta( $product_id, $cfg['target_meta'], true );
 			if ( ! is_array( $targets ) || empty( $targets ) ) {
@@ -436,14 +448,57 @@ class WCCS_Engine {
 				if ( empty( $map[ $t ] ) ) {
 					continue;
 				}
-				foreach ( array_keys( $map[ $t ] ) as $contrib_pid ) {
-					if ( (int) $contrib_pid !== $product_id ) {
-						return true;
+				foreach ( $map[ $t ] as $contrib_pid => $qty ) {
+					if ( (int) $contrib_pid === $product_id ) {
+						continue;
+					}
+					$found[ (int) $contrib_pid ] = (int) $qty;
+					if ( $first_only ) {
+						return $found;
 					}
 				}
 			}
 		}
-		return false;
+		return $found;
+	}
+
+	/** Liegt mindestens ein Trigger-Produkt für dieses Produkt im Warenkorb? */
+	private static function trigger_present_for( $product_id ) {
+		return ! empty( self::trigger_contributors( $product_id, true ) );
+	}
+
+	/**
+	 * Stückzahl der Trigger-Artikel für dieses Produkt im Warenkorb (Summe der Mengen,
+	 * jedes Trigger-Produkt einmal gezählt). Grundlage für Add-ons, die die rabattierte
+	 * Menge an die Trigger-Menge koppeln.
+	 */
+	public static function trigger_quantity_for( $product_id ) {
+		return (int) array_sum( self::trigger_contributors( $product_id ) );
+	}
+
+	/**
+	 * Höchstzahl der Stück dieses Produkts, die pro Bestellung den Cross-Sell-Rabatt
+	 * erhalten. null = unbegrenzt (Standard); weitere Stück kosten den Normalpreis.
+	 */
+	public static function discount_qty_limit( $product_id ) {
+		$product_id = (int) $product_id;
+		$mode       = (string) get_post_meta( $product_id, WCCS_Plugin::META_QTY_MODE, true );
+		$limit      = null;
+		if ( 'fixed' === $mode ) {
+			$limit = max( 1, absint( get_post_meta( $product_id, WCCS_Plugin::META_QTY_MAX, true ) ) );
+		}
+
+		/**
+		 * Schnittstelle für Add-ons (Pro): Höchstmenge für weitere Modi liefern (z. B.
+		 * 'trigger' = an die Trigger-Menge gekoppelt). Ein Modus ohne Add-on (z. B. Pro
+		 * deaktiviert) bleibt null = unbegrenzt.
+		 *
+		 * @param int|null $limit      Höchstmenge oder null (unbegrenzt).
+		 * @param int      $product_id Produkt-ID.
+		 * @param string   $mode       Gespeicherter Modus.
+		 */
+		$limit = apply_filters( 'wccs_discount_qty_limit', $limit, $product_id, $mode );
+		return null === $limit ? null : max( 0, (int) $limit );
 	}
 
 	public static function get_discount_for_product( $product_id ) {

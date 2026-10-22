@@ -96,6 +96,7 @@
 		var $item    = $btn.closest( '.wccs-item' );
 		var $section = $item.closest( '.wccs-section' );
 		var $wrap    = $item.closest( '.wccs-wrap' );
+		var slider   = $item.closest( '.wccs-slider' )[ 0 ]; // vor dem Entfernen erfassen
 
 		$item.slideUp( 180, function () {
 			$( this ).remove();
@@ -104,6 +105,13 @@
 			}
 			if ( $wrap.length && $wrap.find( '.wccs-item' ).length === 0 ) {
 				$wrap.remove();
+			}
+			// Slider neu aufbauen: Bullet-Anzahl + „letzte Karte volle Breite". Im
+			// Checkout bleibt das Slider-DOM bestehen (Init-Guard würde sonst greifen);
+			// auf der Warenkorbseite wird der Slider per Fragment ersetzt → nicht mehr im
+			// DOM → übersprungen (die neue Instanz initialisiert sich selbst).
+			if ( slider && typeof slider.__wccsRebuild === 'function' && document.body.contains( slider ) ) {
+				slider.__wccsRebuild();
 			}
 		} );
 
@@ -262,30 +270,51 @@
 			return track.scrollWidth - track.clientWidth > 2;
 		}
 
-		// Bullets: einen Punkt pro Karte erzeugen. Bewusst NICHT an isScrollable()
-		// gekoppelt — beim ersten Init ist der Mini-Cart oft display:none (Breite 0,
-		// „nicht scrollbar"), sonst würden nie Bullets gebaut und das Init-Flag würde
-		// den Nachbau beim Öffnen verhindern. Sichtbarkeit steuert updateControls().
 		var bullets = [];
-		if ( bulletsBox ) {
-			bulletsBox.innerHTML = '';
+
+		// (Neu-)Aufbau des vom Karten-Bestand abhängigen Zustands: aktuelle Karten lesen,
+		// Bullets erzeugen (ein Punkt pro Karte) und „nur noch eine Karte" auf volle Breite.
+		// Idempotent — läuft bei Init UND nach dem Entfernen einer Karte erneut (Checkout:
+		// das Slider-DOM bleibt bestehen, siehe finishSuccess). Bullets bewusst NICHT an
+		// isScrollable() koppeln (Mini-Cart oft Breite 0 beim Init) — Sichtbarkeit macht
+		// updateControls().
+		function rebuild() {
+			items = track.querySelectorAll( '.wccs-item' );
+
 			bullets = [];
-			if ( items.length > 1 ) {
-				for ( var b = 0; b < items.length; b++ ) {
-					var dot = document.createElement( 'button' );
-					dot.type = 'button';
-					dot.className = 'wccs-bullet' + ( b === 0 ? ' is-active' : '' );
-					dot.setAttribute( 'aria-label', String( b + 1 ) );
-					( function ( idx ) {
-						dot.addEventListener( 'click', function () {
-							track.scrollTo( { left: wccsScrollLeftFor( track, items[ idx ] ), behavior: 'smooth' } );
-						} );
-					} )( b );
-					bulletsBox.appendChild( dot );
-					bullets.push( dot );
+			if ( bulletsBox ) {
+				bulletsBox.innerHTML = '';
+				if ( items.length > 1 ) {
+					for ( var b = 0; b < items.length; b++ ) {
+						var dot = document.createElement( 'button' );
+						dot.type = 'button';
+						dot.className = 'wccs-bullet' + ( b === 0 ? ' is-active' : '' );
+						dot.setAttribute( 'aria-label', String( b + 1 ) );
+						( function ( idx ) {
+							dot.addEventListener( 'click', function () {
+								track.scrollTo( { left: wccsScrollLeftFor( track, items[ idx ] ), behavior: 'smooth' } );
+							} );
+						} )( b );
+						bulletsBox.appendChild( dot );
+						bullets.push( dot );
+					}
 				}
 			}
+
+			// Nur noch eine Karte übrig → auf volle Breite (dezente Animation via doppeltes rAF).
+			if ( items.length === 1 ) {
+				window.requestAnimationFrame( function () {
+					window.requestAnimationFrame( function () {
+						track.classList.add( 'wccs-single' );
+					} );
+				} );
+			} else {
+				track.classList.remove( 'wccs-single' );
+			}
+
+			updateControls();
 		}
+		slider.__wccsRebuild = rebuild;
 
 		function activeIndex() {
 			var step = stepWidth() || 1;
@@ -395,21 +424,10 @@
 			ro.observe( track );
 		}
 
-		// Nur noch eine Karte übrig → auf volle Breite. Die Klasse erst nach dem
-		// ersten Layout (doppeltes rAF) setzen, damit der flex-grow-Übergang von der
-		// ~82 %-Basis auf 100 % sichtbar abspielt (dezente Animation nach dem
-		// Hinzufügen der vorletzten Karte).
-		if ( items.length === 1 ) {
-			window.requestAnimationFrame( function () {
-				window.requestAnimationFrame( function () {
-					track.classList.add( 'wccs-single' );
-				} );
-			} );
-		} else {
-			track.classList.remove( 'wccs-single' );
-		}
-
-		updateControls();
+		// Erst-Aufbau (Bullets, Voll-Breite, Controls). rebuild() ist idempotent und läuft
+		// nach dem Entfernen einer Karte erneut (finishSuccess) — dann stimmen Bullet-Anzahl
+		// und „letzte Karte volle Breite" auch im Checkout, wo das DOM bestehen bleibt.
+		rebuild();
 	}
 
 	function wccsInitSliders() {

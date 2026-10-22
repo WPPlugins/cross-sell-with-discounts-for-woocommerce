@@ -419,11 +419,14 @@ class WCCS_Display {
 		$reg        = $product->get_regular_price();
 		$regular    = floatval( $reg !== '' ? $reg : $active );
 		$regular    = ( $active > 0 && $active < $regular ) ? $active : $regular;
-		$discounted = $discount_pct > 0 ? round( $regular * ( 1 - $discount_pct / 100 ), wc_get_price_decimals() ) : $regular;
+		$discounted = $discount_pct > 0 ? WCCS_Discount::discounted_unit( $regular, $discount_pct ) : $regular;
+		// Höchstmenge mit Rabatt (null = unbegrenzt). Vorgeschlagene Produkte liegen noch
+		// nicht im Warenkorb, daher steht das volle Budget zur Verfügung.
+		$discount_qty_limit = $discount_pct > 0 ? WCCS_Engine::discount_qty_limit( $product_id ) : null;
 
 		// Die Template-Variablen stehen bereits im lokalen Scope — kein extract()
 		// nötig (von Plugin Check verboten). Für das Template verfügbar:
-		// $product, $context, $discount_pct, $regular, $discounted.
+		// $product, $context, $discount_pct, $regular, $discounted, $discount_qty_limit.
 		include $template;
 	}
 

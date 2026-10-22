@@ -8,6 +8,7 @@
  * @var float      $discount_pct
  * @var float      $regular
  * @var float      $discounted
+ * @var int|null   $discount_qty_limit Max. rabattierte Stückzahl (null = unbegrenzt).
  */
 defined( 'ABSPATH' ) || exit;
 
@@ -148,6 +149,19 @@ if ( $wccs_btn_icon_only ) {
 			<?php elseif ( $discount_pct > 0 && $discounted < $regular ) : ?>
 				<del><?php echo wp_kses_post( wc_price( $regular ) ); ?></del>
 				<ins><?php echo wp_kses_post( wc_price( $discounted ) ); ?></ins>
+				<?php if ( isset( $discount_qty_limit ) && null !== $discount_qty_limit && $discount_qty_limit > 0 ) : ?>
+					<span class="wccs-qty-note">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: %d: maximum number of items that get the cross-sell discount. */
+								_n( 'Discount on up to %d item', 'Discount on up to %d items', $discount_qty_limit, 'cross-sell-with-discounts-for-woocommerce' ),
+								$discount_qty_limit
+							)
+						);
+						?>
+					</span>
+				<?php endif; ?>
 			<?php else : ?>
 				<?php echo wp_kses_post( wc_price( $regular ) ); ?>
 			<?php endif; ?>

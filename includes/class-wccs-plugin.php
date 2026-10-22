@@ -9,6 +9,13 @@ class WCCS_Plugin {
 	const META_PRIORITY   = '_wccs_priority';
 	const META_SHORT_DESC = '_wccs_short_desc';
 
+	// Mengenbegrenzung des Cross-Sell-Rabatts je Produkt und Bestellung. Modus:
+	// '' = unbegrenzt (Standard), 'fixed' = feste Höchstmenge (META_QTY_MAX); Add-ons
+	// ergänzen weitere Modi über die Filter `wccs_qty_limit_modes` und
+	// `wccs_discount_qty_limit`.
+	const META_QTY_MODE = '_wccs_qty_limit_mode';
+	const META_QTY_MAX  = '_wccs_qty_limit';
+
 	// @deprecated seit 1.15.0 — Kategorien triggern jetzt implizit (wie Tags): die
 	// Ziel-Kategorie am Produkt genügt, ein separates „aktiv"-Häkchen pro Kategorie
 	// entfällt. Konstante bleibt nur für Rückwärtskompatibilität; nicht mehr gelesen.
@@ -20,6 +27,7 @@ class WCCS_Plugin {
 
 	const CART_META_APPLIED_DISCOUNT = '_wccs_applied_discount';
 	const CART_META_ORIGINAL_PRICE   = '_wccs_original_price';
+	const CART_META_DISCOUNTED_QTY   = '_wccs_discounted_qty';
 
 	private static $instance = null;
 
@@ -92,7 +100,7 @@ class WCCS_Plugin {
 	 */
 	public static function echo_upgrade_notice( $response ) {
 		if ( ! empty( $response->upgrade_notice ) ) {
-			echo ' <strong style="display:block;margin-top:.4em;color:#b32d2e;">'
+			echo ' <strong style="display:block;margin-top:.4em;color:#e1ad44;">'
 				. esc_html( wp_strip_all_tags( $response->upgrade_notice ) )
 				. '</strong>';
 		}
