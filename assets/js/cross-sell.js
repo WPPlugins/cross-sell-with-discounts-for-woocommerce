@@ -371,11 +371,16 @@
 			} );
 		}, { passive: true } );
 
-		// Drag-to-scroll via Pointer Events. Bewegung > Schwelle unterdrückt den
-		// darauffolgenden Klick (sonst würde ein Zieh-Ende einen Link/Button auslösen).
+		// Drag-to-scroll via Pointer Events, NUR für die Maus. Finger und Stift scrollen
+		// die Reihe nativ (overflow-x), und der Browser unterdrückt nach einem Wischen
+		// selbst den Klick. Liefe die Logik auch bei Touch, würde ein Wischen (oder ein
+		// leicht verwackelter Tipp > 4 px) die Klick-Sperre scharf schalten, ohne dass
+		// ein Klick folgt → der nächste Tipp auf „Hinzufügen" würde verschluckt.
+		// Bewegung > Schwelle unterdrückt den darauffolgenden Klick (sonst würde ein
+		// Zieh-Ende einen Link/Button auslösen).
 		var dragging = false, moved = false, startX = 0, startScroll = 0;
 		track.addEventListener( 'pointerdown', function ( e ) {
-			if ( e.pointerType === 'mouse' && e.button !== 0 ) { return; }
+			if ( 'mouse' !== e.pointerType || 0 !== e.button ) { return; }
 			dragging = true;
 			moved = false;
 			startX = e.clientX;
@@ -399,19 +404,38 @@
 			if ( ! dragging ) { return; }
 			dragging = false;
 			if ( moved ) {
-				// Klick nach echtem Drag unterdrücken.
+				// Klick nach echtem Drag unterdrücken — nur den unmittelbar folgenden
+				// (er kommt im selben Event-Durchlauf wie pointerup). Endet der Drag ohne
+				// Klick (Maus verlässt die Reihe), löst sich die Sperre gleich wieder,
+				// statt den nächsten echten Klick zu schlucken.
 				var kill = function ( ev ) {
 					ev.preventDefault();
 					ev.stopPropagation();
-					track.removeEventListener( 'click', kill, true );
 				};
 				track.addEventListener( 'click', kill, true );
+				window.setTimeout( function () {
+					track.removeEventListener( 'click', kill, true );
+				}, 0 );
 			}
 			track.classList.remove( 'wccs-dragging' );
 		}
 		track.addEventListener( 'pointerup', endDrag );
 		track.addEventListener( 'pointercancel', endDrag );
 		track.addEventListener( 'pointerleave', endDrag );
+		// Natives Bild-/Link-Ziehen (Geisterbild) unterbinden: es würde das Drag-to-
+		// scroll per pointercancel abbrechen, der Slider bliebe stehen und das
+		// Produktbild „wanderte" mit dem Mauszeiger mit.
+		track.addEventListener( 'dragstart', function ( e ) {
+			e.preventDefault();
+		} );
+		// Ebenso keine Textmarkierung, solange gezogen wird (startet sonst schon vor
+		// der 4-px-Schwelle). Eingabefelder (Menge) bleiben markierbar.
+		track.addEventListener( 'selectstart', function ( e ) {
+			var el = 3 === e.target.nodeType ? e.target.parentNode : e.target;
+			if ( dragging && ! ( el && el.closest && el.closest( 'input, textarea' ) ) ) {
+				e.preventDefault();
+			}
+		} );
 
 		// Der Mini-Cart wird oft versteckt (Breite 0) initialisiert und erst beim
 		// Öffnen sichtbar. Ein ResizeObserver auf dem Track feuert bei 0→Breite (und

@@ -135,3 +135,18 @@
 	align-items: center;
 	flex-wrap: wrap;
 }
+
+/* Zahlenfeld mit Einheit dahinter („4 px"). */
+.wccs-px-field {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.wccs-px-field .small-text {
+	width: 64px;
+}
+
+.wccs-px-unit {
+	color: #646970;
+}

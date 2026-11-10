@@ -3,7 +3,7 @@
  * Plugin Name: Cross-Sell with Discounts for WooCommerce – Upsells, Related Products & Cart Offers
  * Plugin URI:  https://smartpixels.de/cross-sell-with-discounts-for-woocommerce/
  * Description: Category-based cross-sell suggestions with an optional discount and badge in the mini-cart, cart, and checkout. Theme-neutral, with optional adapters for Flatsome and WooFood.
- * Version:     1.16.0
+ * Version:     1.17.0
  * Author:      SmartPixels
  * Author URI:  https://smartpixels.de/
  * License:     GPL-2.0-or-later
@@ -13,12 +13,12 @@
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
  * WC requires at least: 7.0
- * WC tested up to: 11.1
+ * WC tested up to: 11.2
  */
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WCCS_VERSION', '1.16.0' );
+define( 'WCCS_VERSION', '1.17.0' );
 define( 'WCCS_FILE', __FILE__ );
 define( 'WCCS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WCCS_URL', plugin_dir_url( __FILE__ ) );

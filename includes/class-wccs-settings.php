@@ -21,6 +21,17 @@ class WCCS_Settings {
 		'card_bg_color'                => '',
 		'card_border'                  => 'none',
 		'card_border_color'            => '',
+		'card_border_width'            => '',
+		'card_radius'                  => '',
+		'image_radius'                 => '',
+		'card_font_size'               => '',
+		'badge_font_size'              => '',
+		'card_shadow'                  => 'none',
+		'card_shadow_color'            => '',
+		'card_hover_bg_color'          => '',
+		'card_hover_border_color'      => '',
+		'card_hover_shadow'            => 'none',
+		'card_hover_lift'              => 0,
 		'card_layout'                  => 'list',
 		'slider_control'               => 'bullets',
 		'slider_bullet_style'          => 'dots',
@@ -50,6 +61,30 @@ class WCCS_Settings {
 
 	/** Erlaubte Cache-Lebensdauern (Sekunden) für das Dropdown. */
 	const CACHE_TTL_CHOICES = array( 3600, 21600, 43200, 86400 );
+
+	/**
+	 * Optionale Pixel-Werte der Karten-Gestaltung (einzige Quelle für Speichern,
+	 * Admin-Feld und Frontend-CSS): Key => [ min, max, CSS-Variable, Standard ].
+	 * Leer gespeichert = Standard aus cross-sell.css (Fallback der CSS-Variable);
+	 * „Standard" ist nur der Platzhalter im Feld ('' = Theme).
+	 */
+	const STYLE_PX = array(
+		'card_border_width' => array( 1, 10, '--wccs-card-bw', 1 ),
+		'card_radius'       => array( 0, 40, '--wccs-card-radius', 4 ),
+		'image_radius'      => array( 0, 60, '--wccs-img-radius', 3 ),
+		'card_font_size'    => array( 10, 24, '--wccs-card-fs', '' ),
+		'badge_font_size'   => array( 8, 24, '--wccs-badge-fs', 11 ),
+	);
+
+	/**
+	 * Schatten-Stufen der Karten (Ruhezustand + Hover): Key => [ Versatz Y, Unschärfe,
+	 * Deckkraft ]. 'none' ist keine Stufe (kein Schatten bzw. beim Hover „unverändert").
+	 */
+	const SHADOWS = array(
+		'soft'   => array( 1, 4, 0.10 ),
+		'medium' => array( 4, 12, 0.15 ),
+		'strong' => array( 8, 24, 0.22 ),
+	);
 
 	public function __construct() {
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
@@ -132,6 +167,12 @@ class WCCS_Settings {
 			'card_bg_color'             => ( isset( $in['card_bg_color'] ) && sanitize_hex_color( $in['card_bg_color'] ) ) ? sanitize_hex_color( $in['card_bg_color'] ) : '',
 			'card_border'               => in_array( isset( $in['card_border'] ) ? $in['card_border'] : '', array( 'none', 'solid', 'dashed', 'dotted' ), true ) ? $in['card_border'] : 'none',
 			'card_border_color'         => ( isset( $in['card_border_color'] ) && sanitize_hex_color( $in['card_border_color'] ) ) ? sanitize_hex_color( $in['card_border_color'] ) : '',
+			'card_shadow'               => self::pick_shadow( $in, 'card_shadow' ),
+			'card_shadow_color'         => isset( $in['card_shadow_color'] ) ? (string) sanitize_hex_color( $in['card_shadow_color'] ) : '',
+			'card_hover_bg_color'       => isset( $in['card_hover_bg_color'] ) ? (string) sanitize_hex_color( $in['card_hover_bg_color'] ) : '',
+			'card_hover_border_color'   => isset( $in['card_hover_border_color'] ) ? (string) sanitize_hex_color( $in['card_hover_border_color'] ) : '',
+			'card_hover_shadow'         => self::pick_shadow( $in, 'card_hover_shadow' ),
+			'card_hover_lift'           => ! empty( $in['card_hover_lift'] ) ? 1 : 0,
 			'card_layout'               => in_array( isset( $in['card_layout'] ) ? $in['card_layout'] : '', array( 'list', 'slider', 'grid' ), true ) ? $in['card_layout'] : 'list',
 			'slider_control'            => in_array( isset( $in['slider_control'] ) ? $in['slider_control'] : '', array( 'bullets', 'arrows', 'both', 'none' ), true ) ? $in['slider_control'] : 'bullets',
 			'slider_bullet_style'       => in_array( isset( $in['slider_bullet_style'] ) ? $in['slider_bullet_style'] : '', array( 'dots', 'lines', 'pill' ), true ) ? $in['slider_bullet_style'] : 'dots',
@@ -158,6 +199,13 @@ class WCCS_Settings {
 			'cache_enabled'             => ! empty( $in['cache_enabled'] ) ? 1 : 0,
 			'cache_ttl'                 => $this->sanitize_cache_ttl( isset( $in['cache_ttl'] ) ? $in['cache_ttl'] : '' ),
 		);
+
+		// Optionale Pixel-Werte: leer = Standard, sonst Ganzzahl im erlaubten Bereich.
+		foreach ( self::STYLE_PX as $px_key => $px_spec ) {
+			$new[ $px_key ] = ( isset( $in[ $px_key ] ) && '' !== trim( (string) $in[ $px_key ] ) )
+				? max( $px_spec[0], min( $px_spec[1], (int) $in[ $px_key ] ) )
+				: '';
+		}
 
 		/**
 		 * Schnittstelle für Add-ons (Pro): eigene, bereits bereinigte Settings-Keys
@@ -205,6 +253,56 @@ class WCCS_Settings {
 	private function sanitize_cache_ttl( $value ) {
 		$ttl = (int) $value;
 		return in_array( $ttl, self::CACHE_TTL_CHOICES, true ) ? $ttl : 43200;
+	}
+
+	/** Schatten-Stufe aus der Eingabe: gültiger SHADOWS-Key, sonst 'none'. */
+	private static function pick_shadow( $in, $key ) {
+		$value = isset( $in[ $key ] ) ? (string) $in[ $key ] : '';
+		return array_key_exists( $value, self::SHADOWS ) ? $value : 'none';
+	}
+
+	/**
+	 * Auswahl einer Schatten-Stufe (Ruhezustand oder Hover). Beim Hover bedeutet
+	 * 'none' „unverändert" (der Schatten des Ruhezustands bleibt).
+	 *
+	 * @param string $key   card_shadow | card_hover_shadow.
+	 * @param bool   $hover Hover-Variante (andere Beschriftung für 'none').
+	 */
+	private function render_shadow_select( $key, $hover ) {
+		$labels = array(
+			'none'   => $hover ? __( 'Unchanged', 'cross-sell-with-discounts-for-woocommerce' ) : __( 'None', 'cross-sell-with-discounts-for-woocommerce' ),
+			'soft'   => __( 'Soft', 'cross-sell-with-discounts-for-woocommerce' ),
+			'medium' => __( 'Medium', 'cross-sell-with-discounts-for-woocommerce' ),
+			'strong' => __( 'Strong', 'cross-sell-with-discounts-for-woocommerce' ),
+		);
+		$current = (string) self::get( $key );
+		?>
+		<select id="wccs_<?php echo esc_attr( $key ); ?>" name="wccs[<?php echo esc_attr( $key ); ?>]" class="wccs-shadow-select">
+			<?php foreach ( $labels as $value => $label ) : ?>
+				<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $current, $value ); ?>><?php echo esc_html( $label ); ?></option>
+			<?php endforeach; ?>
+		</select>
+		<?php
+	}
+
+	/**
+	 * Zahlenfeld „… px" für einen Key aus STYLE_PX (Bereich + Platzhalter von dort).
+	 *
+	 * @param string      $key         Key aus STYLE_PX.
+	 * @param string      $aria_label  Optionale Beschriftung, wenn kein eigenes <label> existiert.
+	 * @param string|null $placeholder Abweichender Platzhalter (Standard: Standardwert aus STYLE_PX).
+	 */
+	private function render_px_input( $key, $aria_label = '', $placeholder = null ) {
+		$spec  = self::STYLE_PX[ $key ];
+		$value = self::get( $key );
+		?>
+		<span class="wccs-px-field">
+			<input type="number" id="wccs_<?php echo esc_attr( $key ); ?>" name="wccs[<?php echo esc_attr( $key ); ?>]"
+				   value="<?php echo esc_attr( $value ); ?>" min="<?php echo esc_attr( $spec[0] ); ?>" max="<?php echo esc_attr( $spec[1] ); ?>" step="1"
+				   placeholder="<?php echo esc_attr( null === $placeholder ? $spec[3] : $placeholder ); ?>" class="small-text"<?php if ( $aria_label ) : ?> aria-label="<?php echo esc_attr( $aria_label ); ?>"<?php endif; ?> />
+			<span class="wccs-px-unit">px</span>
+		</span>
+		<?php
 	}
 
 	/** Menschliche Beschriftung einer TTL-Dauer (Sekunden). */
@@ -337,6 +435,10 @@ class WCCS_Settings {
 		$card_bg_color             = (string) self::get( 'card_bg_color' );
 		$card_border               = (string) self::get( 'card_border' );
 		$card_border_color         = (string) self::get( 'card_border_color' );
+		$card_shadow_color         = (string) self::get( 'card_shadow_color' );
+		$card_hover_bg_color       = (string) self::get( 'card_hover_bg_color' );
+		$card_hover_border_color   = (string) self::get( 'card_hover_border_color' );
+		$card_hover_lift           = (int) self::get( 'card_hover_lift' );
 		$card_layout               = (string) self::get( 'card_layout' );
 		$slider_control            = (string) self::get( 'slider_control' );
 		$grid_cols_minicart        = (int) self::get( 'grid_cols_minicart' );
@@ -464,28 +566,6 @@ class WCCS_Settings {
 				</div>
 				<div class="wccs-card-body">
 					<div class="wccs-field">
-						<label class="wccs-flabel" for="wccs_card_bg_color"><?php esc_html_e( 'Card background color', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
-						<div class="wccs-fctrl">
-							<input type="text" id="wccs_card_bg_color" name="wccs[card_bg_color]" value="<?php echo esc_attr( $card_bg_color ); ?>" class="wccs-color-field" data-default-color="" />
-							<p class="wccs-desc"><?php esc_html_e( 'Optional. Leave empty for the theme\'s default light card. When set, the text (title, price, struck price, short description) automatically switches to a readable contrast color, and the hover slightly darkens the card.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-						</div>
-					</div>
-					<div class="wccs-field">
-						<label class="wccs-flabel" for="wccs_card_border"><?php esc_html_e( 'Card border', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
-						<div class="wccs-fctrl">
-							<div class="wccs-inline-fields">
-								<select id="wccs_card_border" name="wccs[card_border]">
-									<option value="none" <?php selected( $card_border, 'none' ); ?>><?php esc_html_e( 'None', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
-									<option value="solid" <?php selected( $card_border, 'solid' ); ?>><?php esc_html_e( 'Solid', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
-									<option value="dashed" <?php selected( $card_border, 'dashed' ); ?>><?php esc_html_e( 'Dashed', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
-									<option value="dotted" <?php selected( $card_border, 'dotted' ); ?>><?php esc_html_e( 'Dotted', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
-								</select>
-								<input type="text" id="wccs_card_border_color" name="wccs[card_border_color]" value="<?php echo esc_attr( $card_border_color ); ?>" class="wccs-color-field" data-default-color="" />
-							</div>
-							<p class="wccs-desc"><?php esc_html_e( 'Optional thin border around each suggestion card. Pick a border color; leave it empty for a subtle default.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
-						</div>
-					</div>
-					<div class="wccs-field">
 						<label class="wccs-flabel" for="wccs_card_layout"><?php esc_html_e( 'Card layout', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
 						<div class="wccs-fctrl">
 							<select id="wccs_card_layout" name="wccs[card_layout]">
@@ -584,6 +664,115 @@ class WCCS_Settings {
 						<div class="wccs-fctrl">
 							<input type="number" id="wccs_grid_panel_opacity" name="wccs[grid_panel_opacity]" value="<?php echo esc_attr( $grid_panel_opacity ); ?>" min="0" max="100" step="5" class="small-text" />
 							<p class="wccs-desc"><?php esc_html_e( 'Opacity of the solid bar from 0 (fully transparent) to 100 (fully opaque).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="wccs-card">
+				<div class="wccs-card-head">
+					<i class="wccs-card-ic">🖌️</i>
+					<div class="wccs-card-title">
+						<h3><?php esc_html_e( 'Card style', 'cross-sell-with-discounts-for-woocommerce' ); ?></h3>
+						<p><?php esc_html_e( 'Colors, border, corners, font size, shadow and hover effect of the Cross-Sell suggestion cards.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+					</div>
+				</div>
+				<div class="wccs-card-body">
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_card_bg_color"><?php esc_html_e( 'Card background color', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<input type="text" id="wccs_card_bg_color" name="wccs[card_bg_color]" value="<?php echo esc_attr( $card_bg_color ); ?>" class="wccs-color-field" data-default-color="" />
+							<p class="wccs-desc"><?php esc_html_e( 'Optional. Leave empty for the theme\'s default light card. When set, the text (title, price, struck price, short description) automatically switches to a readable contrast color, and the hover slightly darkens the card.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_card_border"><?php esc_html_e( 'Card border', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<div class="wccs-inline-fields">
+								<select id="wccs_card_border" name="wccs[card_border]">
+									<option value="none" <?php selected( $card_border, 'none' ); ?>><?php esc_html_e( 'None', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+									<option value="solid" <?php selected( $card_border, 'solid' ); ?>><?php esc_html_e( 'Solid', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+									<option value="dashed" <?php selected( $card_border, 'dashed' ); ?>><?php esc_html_e( 'Dashed', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+									<option value="dotted" <?php selected( $card_border, 'dotted' ); ?>><?php esc_html_e( 'Dotted', 'cross-sell-with-discounts-for-woocommerce' ); ?></option>
+								</select>
+								<span class="wccs-border-opt"><?php $this->render_px_input( 'card_border_width', __( 'Border width', 'cross-sell-with-discounts-for-woocommerce' ) ); ?></span>
+								<span class="wccs-border-opt"><input type="text" id="wccs_card_border_color" name="wccs[card_border_color]" value="<?php echo esc_attr( $card_border_color ); ?>" class="wccs-color-field" data-default-color="" /></span>
+							</div>
+							<p class="wccs-desc"><?php esc_html_e( 'Optional border around each suggestion card: type, width (empty = 1 px) and color (empty = a subtle default).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_card_radius"><?php esc_html_e( 'Card corner radius', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<?php $this->render_px_input( 'card_radius' ); ?>
+							<p class="wccs-desc"><?php esc_html_e( 'Rounding of the card corners. 0 = square corners, empty = default (4 px).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_image_radius"><?php esc_html_e( 'Image corner radius', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<?php $this->render_px_input( 'image_radius' ); ?>
+							<p class="wccs-desc"><?php esc_html_e( 'Rounding of the product image in the list and slider layout. 0 = square corners, empty = default (3 px); large values make the image round. In the grid layout the edge-to-edge image follows the card corners.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_card_font_size"><?php esc_html_e( 'Font size', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<?php $this->render_px_input( 'card_font_size', '', __( 'Theme', 'cross-sell-with-discounts-for-woocommerce' ) ); ?>
+							<p class="wccs-desc"><?php esc_html_e( 'Base font size of the cards. Title, price, description, quantity and button scale proportionally. Leave empty to use the theme\'s font size.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_badge_font_size"><?php esc_html_e( 'Discount badge font size', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<?php $this->render_px_input( 'badge_font_size' ); ?>
+							<p class="wccs-desc"><?php esc_html_e( 'Font size of the discount badge (e.g. "-20%") on the cards, independent of the card font size. The badge padding grows with it. Empty = default (11 px).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_card_shadow"><?php esc_html_e( 'Shadow', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<?php $this->render_shadow_select( 'card_shadow', false ); ?>
+							<p class="wccs-desc"><?php esc_html_e( 'Shadow around the card at rest. Combined with a stronger hover shadow (below), the card appears to lift when the pointer is over it.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field wccs-shadow-opt">
+						<label class="wccs-flabel" for="wccs_card_shadow_color"><?php esc_html_e( 'Shadow color', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<input type="text" id="wccs_card_shadow_color" name="wccs[card_shadow_color]" value="<?php echo esc_attr( $card_shadow_color ); ?>" class="wccs-color-field" data-default-color="" />
+							<p class="wccs-desc"><?php esc_html_e( 'Optional. Applies to both shadows (at rest and on hover); the strength comes from the chosen level. Leave empty for a neutral dark shadow.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_card_hover_bg_color"><?php esc_html_e( 'Hover — background color', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<input type="text" id="wccs_card_hover_bg_color" name="wccs[card_hover_bg_color]" value="<?php echo esc_attr( $card_hover_bg_color ); ?>" class="wccs-color-field" data-default-color="" />
+							<p class="wccs-desc"><?php esc_html_e( 'Optional card background while the pointer is over it. Leave empty to slightly darken the card background. The text switches to a readable contrast color if needed.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_card_hover_border_color"><?php esc_html_e( 'Hover — border color', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<input type="text" id="wccs_card_hover_border_color" name="wccs[card_hover_border_color]" value="<?php echo esc_attr( $card_hover_border_color ); ?>" class="wccs-color-field" data-default-color="" />
+							<p class="wccs-desc"><?php esc_html_e( 'Optional. Only the color changes on hover; type and width stay as set above. Without a card border, a solid border in the set width appears on hover (the content does not shift).', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<label class="wccs-flabel" for="wccs_card_hover_shadow"><?php esc_html_e( 'Hover — shadow', 'cross-sell-with-discounts-for-woocommerce' ); ?></label>
+						<div class="wccs-fctrl">
+							<?php $this->render_shadow_select( 'card_hover_shadow', true ); ?>
+							<p class="wccs-desc"><?php esc_html_e( 'Shadow while the pointer is over the card. "Unchanged" keeps the shadow from above.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
+						</div>
+					</div>
+					<div class="wccs-field">
+						<span class="wccs-flabel"><?php esc_html_e( 'Hover — lift', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+						<div class="wccs-fctrl">
+							<label class="wccs-switch">
+								<input type="checkbox" name="wccs[card_hover_lift]" value="1" <?php checked( $card_hover_lift, 1 ); ?> />
+								<span class="wccs-track"></span>
+								<span><?php esc_html_e( 'Lift the card slightly on hover', 'cross-sell-with-discounts-for-woocommerce' ); ?></span>
+							</label>
+							<p class="wccs-desc"><?php esc_html_e( 'Moves the card up by a few pixels. Hover shadow and lift are only used on devices with a mouse or trackpad; the lift is skipped when the visitor prefers reduced motion. In the slider layout the row gets a little extra space at the top and bottom so shadows are not cut off.', 'cross-sell-with-discounts-for-woocommerce' ); ?></p>
 						</div>
 					</div>
 				</div>

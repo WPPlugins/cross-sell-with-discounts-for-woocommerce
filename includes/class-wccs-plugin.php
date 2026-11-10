@@ -142,49 +142,8 @@ class WCCS_Plugin {
 			) );
 		}
 
-		// Optionale Karten-Hintergrundfarbe + Rahmen (leer = Theme-Standard hellgrau).
-		// Bei gesetzter Farbe: Hintergrund + leicht abgedunkelter Hover, und Titel/Preis/
-		// Beschreibung schalten automatisch auf eine kontrastierende Textfarbe. Die 3:4-
-		// Overlay-Modi bleiben unberührt (ihre Textfarben nutzen !important).
-		$wccs_card_bg     = sanitize_hex_color( (string) WCCS_Settings::get( 'card_bg_color' ) );
-		$wccs_card_border = (string) WCCS_Settings::get( 'card_border' );
-		$wccs_card_css    = '';
-		if ( $wccs_card_bg ) {
-			$wccs_card_txt   = self::contrast_color( $wccs_card_bg );
-			$wccs_card_hover = self::darken_color( $wccs_card_bg, 8 );
-			list( $wtr, $wtg, $wtb ) = self::hex_to_rgb( $wccs_card_txt );
-			$wccs_card_css  .= sprintf(
-				'.wccs-wrap .wccs-item{background-color:%1$s;}'
-				. '.wccs-wrap .wccs-item:hover{background-color:%2$s;}'
-				. '.wccs-wrap .wccs-item .wccs-item-title,.wccs-wrap .wccs-item .wccs-item-price,.wccs-wrap .wccs-item .wccs-item-price ins,.wccs-wrap .wccs-item .wccs-item-price .woocommerce-Price-amount,.wccs-wrap .wccs-item .wccs-item-price bdi{color:%3$s;}'
-				. '.wccs-wrap .wccs-item .wccs-item-desc,.wccs-wrap .wccs-item .wccs-item-price del,.wccs-wrap .wccs-item .wccs-item-price del .woocommerce-Price-amount,.wccs-wrap .wccs-item .wccs-item-price del bdi{color:rgba(%4$d,%5$d,%6$d,0.72);}',
-				$wccs_card_bg,
-				$wccs_card_hover,
-				$wccs_card_txt,
-				$wtr,
-				$wtg,
-				$wtb
-			);
-		}
-		if ( in_array( $wccs_card_border, array( 'solid', 'dashed', 'dotted' ), true ) ) {
-			// Dünne (1px) Kontur im gewählten Typ. Farbe: die eingestellte Kontur-Farbe;
-			// ist keine gesetzt, ein dezenter Default (aus der Karten-Kontrastfarbe bzw.
-			// neutral bei Standard-Karte).
-			$wccs_border_color = sanitize_hex_color( (string) WCCS_Settings::get( 'card_border_color' ) );
-			if ( $wccs_border_color ) {
-				$wccs_bcol = $wccs_border_color;
-			} else {
-				if ( $wccs_card_bg ) {
-					list( $wbr, $wbg, $wbb ) = self::hex_to_rgb( self::contrast_color( $wccs_card_bg ) );
-				} else {
-					$wbr = 0;
-					$wbg = 0;
-					$wbb = 0;
-				}
-				$wccs_bcol = sprintf( 'rgba(%1$d,%2$d,%3$d,%4$.2F)', $wbr, $wbg, $wbb, $wccs_card_bg ? 0.32 : 0.16 );
-			}
-			$wccs_card_css .= sprintf( '.wccs-wrap .wccs-item{border:1px %1$s %2$s;}', $wccs_card_border, $wccs_bcol );
-		}
+		// Optionale Karten-Gestaltung („Kartenstil") als kleines Inline-CSS.
+		$wccs_card_css = self::card_style_css();
 		if ( '' !== $wccs_card_css ) {
 			wp_add_inline_style( 'wccs-style', $wccs_card_css );
 		}
@@ -207,6 +166,139 @@ class WCCS_Plugin {
 			'excludePrefetch'      => $exclude_prefetch,
 			'prefetchExcludePaths' => $prefetch_paths,
 		) );
+	}
+
+	/** Hover-Anheben der Karte in Pixeln (Schalter „Hover — anheben"). */
+	const HOVER_LIFT_PX = 3;
+
+	/**
+	 * Inline-CSS aus „Kartenstil": Hintergrund (+ Kontrast-Text), Kontur, Pixel-Werte,
+	 * Schatten und Hover. Leer, solange nichts eingestellt ist → Standard-Look aus
+	 * cross-sell.css. Die 3:4-Overlay-Modi behalten ihre Textfarben (dort !important).
+	 */
+	private static function card_style_css() {
+		$item  = '.wccs-wrap .wccs-item';
+		$hover = $item . ':hover';
+		$css   = '';
+
+		// Hintergrund + automatische Kontrast-Textfarbe. Hover: eigene Farbe oder, bei
+		// gesetzter Kartenfarbe, dieselbe leicht abgedunkelt.
+		$bg       = sanitize_hex_color( (string) WCCS_Settings::get( 'card_bg_color' ) );
+		$hover_bg = sanitize_hex_color( (string) WCCS_Settings::get( 'card_hover_bg_color' ) );
+		if ( $bg ) {
+			$css .= sprintf( '%1$s{background-color:%2$s;}', $item, $bg ) . self::card_text_css( $item, self::contrast_color( $bg ) );
+		}
+		if ( $hover_bg ) {
+			$css .= sprintf( '%1$s{background-color:%2$s;}', $hover, $hover_bg );
+			// Text nur umschalten, wenn sich der Kontrast gegenüber dem Ruhezustand
+			// ändert (ohne Kartenfarbe gilt die dunkle Theme-Schrift als Ausgangslage).
+			$hover_txt = self::contrast_color( $hover_bg );
+			if ( $hover_txt !== ( $bg ? self::contrast_color( $bg ) : '#111111' ) ) {
+				$css .= self::card_text_css( $hover, $hover_txt );
+			}
+		} elseif ( $bg ) {
+			$css .= sprintf( '%1$s{background-color:%2$s;}', $hover, self::darken_color( $bg, 8 ) );
+		}
+
+		// Kontur: Art + Stärke (--wccs-card-bw, Standard 1px) + Farbe; Hover ändert nur
+		// die Farbe. Ohne Konturfarbe ein dezenter Default aus der Karten-Kontrastfarbe
+		// bzw. neutral bei Standard-Karte.
+		$type     = (string) WCCS_Settings::get( 'card_border' );
+		$hover_bc = sanitize_hex_color( (string) WCCS_Settings::get( 'card_hover_border_color' ) );
+		$bcol     = '';
+		if ( in_array( $type, array( 'solid', 'dashed', 'dotted' ), true ) ) {
+			$bcol = sanitize_hex_color( (string) WCCS_Settings::get( 'card_border_color' ) );
+			if ( ! $bcol ) {
+				list( $r, $g, $b ) = $bg ? self::hex_to_rgb( self::contrast_color( $bg ) ) : array( 0, 0, 0 );
+				$bcol = sprintf( 'rgba(%1$d,%2$d,%3$d,%4$.2F)', $r, $g, $b, $bg ? 0.32 : 0.16 );
+			}
+		} elseif ( $hover_bc ) {
+			// Keine Kontur im Ruhezustand, aber eine Hover-Farbe: unsichtbare Kontur in
+			// gleicher Stärke vorhalten, damit der Inhalt beim Hover nicht springt.
+			$type = 'solid';
+			$bcol = 'transparent';
+		}
+		if ( '' !== $bcol ) {
+			$css .= sprintf( '%1$s{border:var(--wccs-card-bw,1px) %2$s %3$s;}', $item, $type, $bcol );
+			if ( $hover_bc ) {
+				$css .= sprintf( '%1$s{border-color:%2$s;}', $hover, $hover_bc );
+			}
+		}
+
+		// Optionale Pixel-Werte (Konturstärke, Ecken, Bild-Ecken, Schriftgrößen) als
+		// CSS-Variablen; cross-sell.css nutzt sie mit dem bisherigen Wert als Fallback.
+		$vars = '';
+		foreach ( WCCS_Settings::STYLE_PX as $key => $spec ) {
+			$px = WCCS_Settings::get( $key );
+			if ( '' !== $px && null !== $px ) {
+				$vars .= sprintf( '%1$s:%2$dpx;', $spec[2], (int) $px );
+			}
+		}
+		if ( '' !== $vars ) {
+			$css .= '.wccs-wrap{' . $vars . '}';
+		}
+		// Schriftgröße nur bei gesetztem Wert: sonst bleibt eine Theme-Vorgabe für
+		// Listenelemente (die Karten sind <li>) unverändert wirksam. Alle Texte der
+		// Karte sind in em angelegt und skalieren dadurch mit.
+		if ( '' !== (string) WCCS_Settings::get( 'card_font_size' ) ) {
+			$css .= $item . '{font-size:var(--wccs-card-fs);}';
+		}
+
+		// Schatten (Ruhezustand + Hover, gemeinsame Farbe) und Anheben. Hover-Effekte
+		// nur bei Maus/Trackpad (kein „klebender" Hover auf Touch), Anheben zusätzlich
+		// nur ohne Wunsch nach reduzierter Bewegung.
+		$shadow_hex = sanitize_hex_color( (string) WCCS_Settings::get( 'card_shadow_color' ) );
+		list( $sr, $sg, $sb ) = self::hex_to_rgb( $shadow_hex ? $shadow_hex : '#000000' );
+		$hover_fx    = '';
+		$room_top    = 0; // Platz, den Schatten/Anheben in der Slider-Reihe brauchen.
+		$room_bottom = 0;
+		foreach ( array( 'card_shadow' => $item, 'card_hover_shadow' => $hover ) as $key => $selector ) {
+			$level = (string) WCCS_Settings::get( $key );
+			if ( ! array_key_exists( $level, WCCS_Settings::SHADOWS ) ) {
+				continue;
+			}
+			list( $y, $blur, $alpha ) = WCCS_Settings::SHADOWS[ $level ];
+			$rule = sprintf( '%1$s{box-shadow:0 %2$dpx %3$dpx rgba(%4$d,%5$d,%6$d,%7$.2F);}', $selector, $y, $blur, $sr, $sg, $sb, $alpha );
+			if ( 'card_shadow' === $key ) {
+				$css .= $rule;
+			} else {
+				$hover_fx .= $rule;
+			}
+			$room_top    = max( $room_top, $blur - $y );
+			$room_bottom = max( $room_bottom, $blur + $y );
+		}
+		if ( '' !== $hover_fx ) {
+			$css .= '@media (hover:hover){' . $hover_fx . '}';
+		}
+		if ( (int) WCCS_Settings::get( 'card_hover_lift' ) ) {
+			$css      .= sprintf( '@media (hover:hover) and (prefers-reduced-motion:no-preference){%1$s{transform:translateY(-%2$dpx);}}', $hover, self::HOVER_LIFT_PX );
+			$room_top += self::HOVER_LIFT_PX;
+		}
+		// Die Slider-Reihe schneidet oben/unten ab (overflow) → dort Platz schaffen.
+		if ( $room_top || $room_bottom ) {
+			$css .= sprintf( '.wccs-layout-slider .wccs-items{padding-top:%1$dpx;padding-bottom:%2$dpx;}', $room_top, $room_bottom );
+		}
+
+		return $css;
+	}
+
+	/**
+	 * Textfarben der Karte für einen Selektor: Titel/Preis in der Kontrastfarbe,
+	 * Beschreibung/Streichpreis gedämpft (72 %).
+	 */
+	private static function card_text_css( $scope, $txt ) {
+		list( $r, $g, $b ) = self::hex_to_rgb( $txt );
+		$strong = array( ' .wccs-item-title', ' .wccs-item-price', ' .wccs-item-price ins', ' .wccs-item-price .woocommerce-Price-amount', ' .wccs-item-price bdi' );
+		$muted  = array( ' .wccs-item-desc', ' .wccs-item-price del', ' .wccs-item-price del .woocommerce-Price-amount', ' .wccs-item-price del bdi' );
+		return sprintf(
+			'%1$s{color:%2$s;}%3$s{color:rgba(%4$d,%5$d,%6$d,0.72);}',
+			$scope . implode( ',' . $scope, $strong ),
+			$txt,
+			$scope . implode( ',' . $scope, $muted ),
+			$r,
+			$g,
+			$b
+		);
 	}
 
 	/** Hex (#rgb oder #rrggbb) → array( r, g, b ). */

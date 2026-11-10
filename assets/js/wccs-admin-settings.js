@@ -72,5 +72,22 @@
 		}
 		$( '#wccs_card_layout, #wccs_slider_control, #wccs_grid_overlay_style, #wccs_grid_image_ratio' ).on( 'change', wccsSyncLayout );
 		wccsSyncLayout();
+
+		// Border width + color only matter when a border type is chosen.
+		function wccsSyncBorder() {
+			$( '.wccs-border-opt' ).toggle( 'none' !== $( '#wccs_card_border' ).val() );
+		}
+		$( '#wccs_card_border' ).on( 'change', wccsSyncBorder );
+		wccsSyncBorder();
+
+		// Shadow color only matters when at least one shadow level is chosen.
+		function wccsSyncShadow() {
+			var any = $( '.wccs-shadow-select' ).filter( function () {
+				return 'none' !== $( this ).val();
+			} ).length > 0;
+			$( '.wccs-shadow-opt' ).toggle( any );
+		}
+		$( '.wccs-shadow-select' ).on( 'change', wccsSyncShadow );
+		wccsSyncShadow();
 	} );
 } )( jQuery );

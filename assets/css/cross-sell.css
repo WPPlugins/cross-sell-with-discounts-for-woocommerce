@@ -20,6 +20,9 @@
 	max-width: 100%;
 	align-self: stretch;
 	box-sizing: border-box;
+	/* Hover-Übergänge der Karten (Farbe, Kontur, Schatten, Anheben) — einmal hier,
+	   damit Layouts mit eigener transition (Slider) sie nur ergänzen. */
+	--wccs-card-tr: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .wccs-section {
@@ -64,8 +67,9 @@
 	gap: 10px;
 	padding: 10px 10px 50px;
 	background: rgba(0, 0, 0, 0.02);
-	border-radius: 4px;
-	transition: background 0.15s ease;
+	/* Optionaler Wert aus „Card style" (Inline-CSS-Variable auf .wccs-wrap). */
+	border-radius: var(--wccs-card-radius, 4px);
+	transition: var(--wccs-card-tr);
 	min-height: 0;
 	height: auto;
 	max-height: none;
@@ -87,7 +91,7 @@
 .wccs-item-image img {
 	width: 100%;
 	height: auto;
-	border-radius: 3px;
+	border-radius: var(--wccs-img-radius, 3px);
 	display: block;
 }
 
@@ -97,10 +101,12 @@
 	right: -6px;
 	background: #e2401c;
 	color: #fff;
-	font-size: 11px;
+	/* Einstellbar (Kartenstil → Schriftgröße Rabatt-Badge); Innenabstand in em
+	   wächst mit, 999px hält die Pillenform bei jeder Größe. */
+	font-size: var(--wccs-badge-fs, 11px);
 	font-weight: 700;
-	padding: 2px 6px;
-	border-radius: 10px;
+	padding: 0.18em 0.55em;
+	border-radius: 999px;
 	line-height: 1.2;
 	white-space: nowrap;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
@@ -403,7 +409,6 @@ a.wccs-item-title:hover {
 .wccs-layout-slider .wccs-items.wccs-dragging {
 	cursor: grabbing;
 	scroll-snap-type: none;
-	user-select: none;
 }
 
 /* Karten: feste, nicht schrumpfende Breite; nächste Karte „lugt" hervor. In
@@ -414,7 +419,7 @@ a.wccs-item-title:hover {
 	scroll-snap-align: start;
 	/* flex-grow-Übergang: die letzte verbleibende Karte wächst dezent auf volle
 	   Breite (siehe .wccs-single, per JS nach dem ersten Layout gesetzt). */
-	transition: flex-grow 0.3s ease, max-width 0.3s ease;
+	transition: flex-grow 0.3s ease, max-width 0.3s ease, var(--wccs-card-tr);
 }
 
 /* Bleibt nur noch eine Karte übrig (z. B. nachdem die andere in den Warenkorb

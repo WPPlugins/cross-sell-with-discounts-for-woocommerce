@@ -4,7 +4,7 @@ Tags: woocommerce, cross-sell, upsell, related-products, product-recommendations
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.16.0
+Stable tag: 1.17.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,7 +27,8 @@ Increase your WooCommerce **average order value** with **cross-sell and upsell**
 * **Mini-cart, cart and checkout placement** – offers at the moments that matter (classic *and* block checkout).
 * **One-click AJAX add to cart** – add suggestions without leaving or reloading the page.
 * **Global limit and smart sorting** – cap the number of suggestions and sort by priority, popularity, price or newest.
-* **List, slider or grid layouts** – with image formats (4:3, 1:1, 3:4), overlay styles and full card styling (colours, border, badge).
+* **List, slider or grid layouts** – with image formats (4:3, 1:1, 3:4) and overlay styles.
+* **Full card styling** – colours, border, corner radius, font sizes, discount badge size, shadow and hover effects, without any CSS.
 * **Replace WooCommerce's native output** – optionally hide WooCommerce's own cross-sells and "Related products", so only your curated offers show.
 * **Custom product presentation** – heading, description, image, link, button label/icon and discount badge.
 * **Flexible display rules** – locations, per-product priority and how many recommendations appear.
@@ -144,7 +145,7 @@ Yes. Suggestions are rendered after the checkout block (hydration-safe), and add
 
 = Can I change how the suggestions look? =
 
-Yes. Under **WooCommerce → Cross-Sell → Layout** you can choose a stacked list, a horizontal slider (dots or arrows), or a responsive grid with image formats (4:3, 1:1, 3:4) and overlay styles. You can also set the heading, the add-to-cart button label/icon/colour, card colours and border, and show or hide the quantity selector.
+Yes. Under **WooCommerce → Cross-Sell → Layout** you can choose a stacked list, a horizontal slider (dots or arrows), or a responsive grid with image formats (4:3, 1:1, 3:4) and overlay styles. You can also set the heading, the add-to-cart button label/icon/colour, and show or hide the quantity selector. Under **Card style** you set the card colours, border, corner radius of card and image, font size, discount badge size, shadow and hover effects (background, border, shadow, lift).
 
 = Does the plugin send customer or shop data to an external service? =
 
@@ -169,6 +170,14 @@ That is provided by the optional Pro add-on (role-based pricing per role, with p
 3. Optional info badge with a tooltip (Pro) — a simple message, or a dynamic message based on the applied discount.
 
 == Changelog ==
+
+= 1.17.0 =
+* New: "Card style" section (WooCommerce → Cross-Sell → Card style) with border width, corner radius of the card and of the product image, a base font size for the cards and a separate font size for the discount badge. Card background colour and border moved here from the Layout section.
+* New: Card shadow in three levels (soft, medium, strong) with an optional shadow colour.
+* New: Hover effects — background colour (the text switches to a readable contrast colour if needed), border colour, a stronger shadow and an optional slight lift. Hover shadow and lift are only used on devices with a mouse or trackpad, and the lift respects the visitor's "reduce motion" setting.
+* Fix: On phones and tablets, the first tap on a suggestion's add-to-cart button in the slider layout could be ignored after swiping the row, so a second tap was needed.
+* Fix: Dragging the slider with the mouse no longer drags the product images along or selects text, and a click after a drag that ended outside the row is no longer ignored.
+* Improvement: The discount badge keeps its pill shape at any size. Tested with WooCommerce 11.2.
 
 = 1.16.0 =
 * New: Discounted quantity limit — per product, give the cross-sell discount only to a fixed number of items per order; additional items are charged at the regular price. Partly discounted cart lines show both parts ("2 × discounted, 1 × regular"), so every amount adds up exactly.
@@ -235,6 +244,9 @@ That is provided by the optional Pro add-on (role-based pricing per role, with p
 * Global heading, query caching with automatic invalidation, and a diagnostics tab.
 
 == Upgrade Notice ==
+
+= 1.17.0 =
+New card style options (corners, font sizes, badge size, shadow, hover effects) and a fix for the first tap on mobile being ignored in the slider. Your current design stays the same until you change the new options.
 
 = 1.16.0 =
 New: limit how many items get the cross-sell discount, optionally keep coupons off discounted items, and see the discount on each order line. Existing behaviour is unchanged until you enable these options.
