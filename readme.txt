@@ -2,9 +2,9 @@
 Contributors: sergej7
 Tags: woocommerce, cross-sell, upsell, related-products, product-recommendations
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.17.0
+Stable tag: 1.17.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -71,7 +71,7 @@ WooCommerce's built-in cross-sells must be assigned **manually per product**, of
 
 * Classic and block checkout support
 * HPOS (High-Performance Order Storage) compatible
-* Works with common WooCommerce themes (Storefront, Astra, Kadence and more); optional adapters for the **Flatsome** theme and the **WooFood** plugin
+* Works with common WooCommerce themes (Storefront, Astra, Kadence and more); optional adapters for the **Flatsome** theme and the **WooFood** and **OrderFood** plugins
 * Built-in diagnostics and live preview that never touches the live cart
 * Optimized query caching for larger product catalogs
 * Translation-ready
@@ -171,6 +171,12 @@ That is provided by the optional Pro add-on (role-based pricing per role, with p
 
 == Changelog ==
 
+= 1.17.1 =
+* New: OrderFood adapter — suggested products with required add-on choices (for example "still or sparkling?") show "Choose option" and open OrderFood's product window, where the customer picks the options and adds the product. Previously the one-click add failed because the choice was missing. Afterwards the card is removed and the mini-cart, cart page and checkout update as usual.
+* Fix: With lazy-loading themes (e.g. Flatsome), product images in the suggestion cards on the cart page stayed empty except for the first one, and the browser requested an invalid image address (404).
+* Improvement: Tested with WordPress 7.2 and WooCommerce 11.4.
+* Developer: New filter `wccs_opens_orderfood_window` to decide per product whether its card opens the OrderFood product window.
+
 = 1.17.0 =
 * New: "Card style" section (WooCommerce → Cross-Sell → Card style) with border width, corner radius of the card and of the product image, a base font size for the cards and a separate font size for the discount badge. Card background colour and border moved here from the Layout section.
 * New: Card shadow in three levels (soft, medium, strong) with an optional shadow colour.
@@ -244,6 +250,9 @@ That is provided by the optional Pro add-on (role-based pricing per role, with p
 * Global heading, query caching with automatic invalidation, and a diagnostics tab.
 
 == Upgrade Notice ==
+
+= 1.17.1 =
+Products with OrderFood add-on choices can now be added from the suggestions, and suggestion images on the cart page load correctly with lazy-loading themes such as Flatsome.
 
 = 1.17.0 =
 New card style options (corners, font sizes, badge size, shadow, hover effects) and a fix for the first tap on mobile being ignored in the slider. Your current design stays the same until you change the new options.

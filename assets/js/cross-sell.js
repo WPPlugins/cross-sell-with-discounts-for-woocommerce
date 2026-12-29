@@ -91,9 +91,8 @@
 		} );
 	}
 
-	// Erfolgs-Nachbereitung: Karte entfernen, Fragmente/Mini-Cart aktualisieren.
-	function finishSuccess( $btn, response ) {
-		var $item    = $btn.closest( '.wccs-item' );
+	// Hinzugefügte Karte entfernen (leere Sektion/Wrapper mit) und den Slider neu aufbauen.
+	function removeItem( $item ) {
 		var $section = $item.closest( '.wccs-section' );
 		var $wrap    = $item.closest( '.wccs-wrap' );
 		var slider   = $item.closest( '.wccs-slider' )[ 0 ]; // vor dem Entfernen erfassen
@@ -114,6 +113,31 @@
 				slider.__wccsRebuild();
 			}
 		} );
+	}
+
+	// Nach jedem Hinzufügen: Bestellübersicht im klassischen Checkout und den
+	// Block-Warenkorb aktualisieren.
+	function refreshCheckout() {
+		if ( $( 'form.checkout' ).length ) {
+			$( document.body ).trigger( 'update_checkout' );
+		}
+
+		// Block-Checkout: der Store-API-Cart kennt unser Legacy-Add-to-Cart nicht.
+		// Auflösung des Cart-Stores invalidieren → Warenkorb/Summen werden frisch
+		// vom Server geladen (inkl. angewandtem Cross-Sell-Rabatt).
+		if ( window.wp && wp.data && typeof wp.data.dispatch === 'function' ) {
+			try {
+				var wccsCartStore = wp.data.dispatch( 'wc/store/cart' );
+				if ( wccsCartStore && typeof wccsCartStore.invalidateResolutionForStore === 'function' ) {
+					wccsCartStore.invalidateResolutionForStore();
+				}
+			} catch ( e ) {}
+		}
+	}
+
+	// Erfolgs-Nachbereitung: Karte entfernen, Fragmente/Mini-Cart aktualisieren.
+	function finishSuccess( $btn, response ) {
+		removeItem( $btn.closest( '.wccs-item' ) );
 
 		if ( response.fragments ) {
 			$.each( response.fragments, function ( key, value ) {
@@ -136,22 +160,7 @@
 		// in unsere Item-Karte injiziert hat, wegräumen.
 		$( '.wccs-wrap .added_to_cart, .wccs-wrap .wc-forward' ).not( '.wccs-add-to-cart' ).remove();
 
-		// Klassischer Checkout: Bestellübersicht aktualisieren.
-		if ( $( 'form.checkout' ).length ) {
-			$( document.body ).trigger( 'update_checkout' );
-		}
-
-		// Block-Checkout: der Store-API-Cart kennt unser Legacy-Add-to-Cart nicht.
-		// Auflösung des Cart-Stores invalidieren → Warenkorb/Summen werden frisch
-		// vom Server geladen (inkl. angewandtem Cross-Sell-Rabatt).
-		if ( window.wp && wp.data && typeof wp.data.dispatch === 'function' ) {
-			try {
-				var wccsCartStore = wp.data.dispatch( 'wc/store/cart' );
-				if ( wccsCartStore && typeof wccsCartStore.invalidateResolutionForStore === 'function' ) {
-					wccsCartStore.invalidateResolutionForStore();
-				}
-			} catch ( e ) {}
-		}
+		refreshCheckout();
 	}
 
 	function addToCart( $btn, productId, quantity, isRetry ) {
@@ -204,8 +213,9 @@
 		// Auswahlpflichtige Produkte (variabel/gruppiert/extern) rendern statt des
 		// AJAX-Buttons einen echten Link zur Produktseite. Der teilt sich die
 		// .wccs-add-to-cart-Klasse (fürs Styling), darf aber NICHT abgefangen
-		// werden — normale Navigation zur Produktseite zulassen.
-		if ( $( this ).hasClass( 'wccs-select-options' ) ) {
+		// werden — normale Navigation zur Produktseite zulassen. Ebenso Karten mit
+		// OrderFood-Add-ons: deren Link öffnet OrderFoods Produktfenster.
+		if ( $( this ).is( '.wccs-select-options, .wccs-open-window' ) ) {
 			return;
 		}
 		e.preventDefault();
@@ -228,6 +238,44 @@
 
 		$btn.addClass( 'loading' );
 		addToCart( $btn, productId, quantity, false );
+	} );
+
+	// OrderFood-Produktfenster (Karten mit Add-ons, .wccs-open-window): OrderFood
+	// öffnet das Fenster selbst über [data-orderfood-product] und legt das Produkt in
+	// den Warenkorb. Es meldet das mit adding_to_cart (Formulardaten inkl. product_id)
+	// und danach added_to_cart/removed_from_cart mit den Fragmenten und seinem
+	// Fenster-Button. Kommt beides für das Produkt dieser Karte, wie beim eigenen
+	// Hinzufügen nachbereiten (Fragmente hat OrderFood schon eingesetzt).
+	var wccsWindowItem = null, wccsWindowAdding = false;
+	$( document.body ).on( 'click', '.wccs-open-window', function () {
+		wccsWindowItem   = $( this ).closest( '.wccs-item' );
+		wccsWindowAdding = false;
+	} );
+	$( document.body ).on( 'adding_to_cart', function ( e, $button, data ) {
+		var pid = 0;
+		$.each( Array.isArray( data ) ? data : [], function ( i, field ) {
+			if ( field && 'product_id' === field.name ) {
+				pid = parseInt( field.value, 10 );
+			}
+		} );
+		wccsWindowAdding = !! ( wccsWindowItem && pid && pid === parseInt( wccsWindowItem.data( 'product-id' ), 10 ) );
+	} );
+	$( document.body ).on( 'added_to_cart removed_from_cart', function ( e, fragments, hash, $button ) {
+		// Nur die Erfolgsmeldung aus dem Fenster zählt (eine Mini-Cart-Entfernung kommt ohne Button).
+		if ( ! wccsWindowAdding || ! $button || ! $( $button ).closest( '#orderfood-product-window' ).length ) {
+			return;
+		}
+		var $item = wccsWindowItem;
+		wccsWindowAdding = false;
+		wccsWindowItem   = null;
+		removeItem( $item );
+		refreshCheckout();
+		// Klassische Warenkorb-Seite: WooCommerce lädt die Tabelle bei added_to_cart
+		// selbst neu. Meldet OrderFood removed_from_cart (Einstellung „Mini-Warenkorb
+		// öffnen" aus), den Neuaufbau hier anstoßen.
+		if ( 'added_to_cart' !== e.type && $( '.woocommerce-cart-form' ).length ) {
+			$( document.body ).trigger( 'wc_update_cart' );
+		}
 	} );
 
 	/* ---------------------------------------------------------------------

@@ -46,6 +46,33 @@ class WCCS_Plugin {
 		return 'flatsome' === strtolower( (string) wp_get_theme()->get_template() );
 	}
 
+	/**
+	 * OrderFood-Adapter: Soll die Karte das Produktfenster von OrderFood öffnen?
+	 * Ja, wenn OrderFood aktiv ist, sein Produktfenster eingeschaltet ist, das
+	 * Produkt Add-on-Gruppen hat (z. B. „Welches Wasser?") und das Fenster es zeigen
+	 * kann (laut OrderFood: veröffentlicht, einfach oder variabel). Ohne Auswahl
+	 * würde OrderFood das Hinzufügen ablehnen; das Fenster zeigt Add-ons, Varianten
+	 * und Menge und legt das Produkt selbst in den Warenkorb. Ohne OrderFood: false.
+	 *
+	 * @param WC_Product $product
+	 * @return bool
+	 */
+	public static function opens_orderfood_window( WC_Product $product ) {
+		$open = function_exists( 'orderfood_product_window_enabled' )
+			&& function_exists( 'orderfood_product_has_addons' )
+			&& function_exists( 'orderfood_product_window_product' )
+			&& orderfood_product_window_enabled()
+			&& orderfood_product_has_addons( $product )
+			&& orderfood_product_window_product( $product->get_id() );
+		/**
+		 * Filtert, ob eine Vorschlagskarte das OrderFood-Produktfenster öffnet.
+		 *
+		 * @param bool       $open
+		 * @param WC_Product $product
+		 */
+		return (bool) apply_filters( 'wccs_opens_orderfood_window', $open, $product );
+	}
+
 	public function init() {
 		new WCCS_Settings();
 		new WCCS_Product_Settings();
