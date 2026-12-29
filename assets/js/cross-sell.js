@@ -213,9 +213,9 @@
 		// Auswahlpflichtige Produkte (variabel/gruppiert/extern) rendern statt des
 		// AJAX-Buttons einen echten Link zur Produktseite. Der teilt sich die
 		// .wccs-add-to-cart-Klasse (fürs Styling), darf aber NICHT abgefangen
-		// werden — normale Navigation zur Produktseite zulassen. Ebenso Karten mit
-		// OrderFood-Add-ons: deren Link öffnet OrderFoods Produktfenster.
-		if ( $( this ).is( '.wccs-select-options, .wccs-open-window' ) ) {
+		// werden — normale Navigation zur Produktseite zulassen (oder die Auswahl
+		// eines Add-ons wie Pro, das den Link veredelt).
+		if ( $( this ).hasClass( 'wccs-select-options' ) ) {
 			return;
 		}
 		e.preventDefault();
@@ -240,41 +240,14 @@
 		addToCart( $btn, productId, quantity, false );
 	} );
 
-	// OrderFood-Produktfenster (Karten mit Add-ons, .wccs-open-window): OrderFood
-	// öffnet das Fenster selbst über [data-orderfood-product] und legt das Produkt in
-	// den Warenkorb. Es meldet das mit adding_to_cart (Formulardaten inkl. product_id)
-	// und danach added_to_cart/removed_from_cart mit den Fragmenten und seinem
-	// Fenster-Button. Kommt beides für das Produkt dieser Karte, wie beim eigenen
-	// Hinzufügen nachbereiten (Fragmente hat OrderFood schon eingesetzt).
-	var wccsWindowItem = null, wccsWindowAdding = false;
-	$( document.body ).on( 'click', '.wccs-open-window', function () {
-		wccsWindowItem   = $( this ).closest( '.wccs-item' );
-		wccsWindowAdding = false;
-	} );
-	$( document.body ).on( 'adding_to_cart', function ( e, $button, data ) {
-		var pid = 0;
-		$.each( Array.isArray( data ) ? data : [], function ( i, field ) {
-			if ( field && 'product_id' === field.name ) {
-				pid = parseInt( field.value, 10 );
-			}
-		} );
-		wccsWindowAdding = !! ( wccsWindowItem && pid && pid === parseInt( wccsWindowItem.data( 'product-id' ), 10 ) );
-	} );
-	$( document.body ).on( 'added_to_cart removed_from_cart', function ( e, fragments, hash, $button ) {
-		// Nur die Erfolgsmeldung aus dem Fenster zählt (eine Mini-Cart-Entfernung kommt ohne Button).
-		if ( ! wccsWindowAdding || ! $button || ! $( $button ).closest( '#orderfood-product-window' ).length ) {
-			return;
-		}
-		var $item = wccsWindowItem;
-		wccsWindowAdding = false;
-		wccsWindowItem   = null;
-		removeItem( $item );
-		refreshCheckout();
-		// Klassische Warenkorb-Seite: WooCommerce lädt die Tabelle bei added_to_cart
-		// selbst neu. Meldet OrderFood removed_from_cart (Einstellung „Mini-Warenkorb
-		// öffnen" aus), den Neuaufbau hier anstoßen.
-		if ( 'added_to_cart' !== e.type && $( '.woocommerce-cart-form' ).length ) {
-			$( document.body ).trigger( 'wc_update_cart' );
+	// Add-ons (z. B. Pro mit OrderFoods Produktfenster) legen ein Vorschlagsprodukt
+	// selbst in den Warenkorb und melden es danach mit diesem Ereignis und der Karte
+	// (.wccs-item): wie beim eigenen Hinzufügen Karte entfernen und Checkout aktualisieren.
+	$( document.body ).on( 'wccs_item_added', function ( e, item ) {
+		var $item = $( item );
+		if ( $item.length ) {
+			removeItem( $item );
+			refreshCheckout();
 		}
 	} );
 

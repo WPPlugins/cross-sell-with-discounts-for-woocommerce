@@ -47,30 +47,24 @@ class WCCS_Plugin {
 	}
 
 	/**
-	 * OrderFood-Adapter: Soll die Karte das Produktfenster von OrderFood öffnen?
-	 * Ja, wenn OrderFood aktiv ist, sein Produktfenster eingeschaltet ist, das
-	 * Produkt Add-on-Gruppen hat (z. B. „Welches Wasser?") und das Fenster es zeigen
-	 * kann (laut OrderFood: veröffentlicht, einfach oder variabel). Ohne Auswahl
-	 * würde OrderFood das Hinzufügen ablehnen; das Fenster zeigt Add-ons, Varianten
-	 * und Menge und legt das Produkt selbst in den Warenkorb. Ohne OrderFood: false.
+	 * OrderFood-Adapter: Braucht das Produkt eine Add-on-Auswahl (z. B. „Welches
+	 * Wasser?")? Dann kein Ein-Klick-Hinzufügen — OrderFood würde es ohne Auswahl
+	 * ablehnen —, sondern „Wähle Option" als Link zur Produktseite, wie bei variablen
+	 * Produkten. Die Auswahl direkt aus der Karte (OrderFoods Produktfenster) ergänzt
+	 * das Pro-Add-on über den Filter `wccs_select_options_attrs`. Ohne OrderFood: false.
 	 *
 	 * @param WC_Product $product
 	 * @return bool
 	 */
-	public static function opens_orderfood_window( WC_Product $product ) {
-		$open = function_exists( 'orderfood_product_window_enabled' )
-			&& function_exists( 'orderfood_product_has_addons' )
-			&& function_exists( 'orderfood_product_window_product' )
-			&& orderfood_product_window_enabled()
-			&& orderfood_product_has_addons( $product )
-			&& orderfood_product_window_product( $product->get_id() );
+	public static function has_addon_choice( WC_Product $product ) {
+		$has = function_exists( 'orderfood_product_has_addons' ) && orderfood_product_has_addons( $product );
 		/**
-		 * Filtert, ob eine Vorschlagskarte das OrderFood-Produktfenster öffnet.
+		 * Filtert, ob ein Vorschlagsprodukt eine Add-on-Auswahl braucht.
 		 *
-		 * @param bool       $open
+		 * @param bool       $has
 		 * @param WC_Product $product
 		 */
-		return (bool) apply_filters( 'wccs_opens_orderfood_window', $open, $product );
+		return (bool) apply_filters( 'wccs_has_addon_choice', $has, $product );
 	}
 
 	public function init() {

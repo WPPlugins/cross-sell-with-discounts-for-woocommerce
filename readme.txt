@@ -4,7 +4,7 @@ Tags: woocommerce, cross-sell, upsell, related-products, product-recommendations
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.17.1
+Stable tag: 1.17.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -171,6 +171,11 @@ That is provided by the optional Pro add-on (role-based pricing per role, with p
 
 == Changelog ==
 
+= 1.17.2 =
+* Change: Suggested products with OrderFood add-on choices now show "Choose option" as a link to the product page, like variable products. Choosing the add-ons right from the suggestion card (in OrderFood's product window) is now part of the Pro add-on, together with the in-place variant selection.
+* Fix: On the cart page, suggestion images no longer turn grey after a product is added with lazy-loading themes such as Flatsome. The card images are excluded from lazy loading and load immediately, as intended.
+* Developer: The filter `wccs_opens_orderfood_window` was replaced by `wccs_has_addon_choice`. New filter `wccs_select_options_attrs` (extra attributes for the "Choose option" link) and JavaScript event `wccs_item_added` (lets an add-on remove a suggestion card after adding the product itself).
+
 = 1.17.1 =
 * New: OrderFood adapter — suggested products with required add-on choices (for example "still or sparkling?") show "Choose option" and open OrderFood's product window, where the customer picks the options and adds the product. Previously the one-click add failed because the choice was missing. Afterwards the card is removed and the mini-cart, cart page and checkout update as usual.
 * Fix: With lazy-loading themes (e.g. Flatsome), product images in the suggestion cards on the cart page stayed empty except for the first one, and the browser requested an invalid image address (404).
@@ -250,6 +255,9 @@ That is provided by the optional Pro add-on (role-based pricing per role, with p
 * Global heading, query caching with automatic invalidation, and a diagnostics tab.
 
 == Upgrade Notice ==
+
+= 1.17.2 =
+Products with OrderFood add-on choices now link to the product page. Choosing the add-ons directly from the suggestion card requires the Pro add-on.
 
 = 1.17.1 =
 Products with OrderFood add-on choices can now be added from the suggestions, and suggestion images on the cart page load correctly with lazy-loading themes such as Flatsome.

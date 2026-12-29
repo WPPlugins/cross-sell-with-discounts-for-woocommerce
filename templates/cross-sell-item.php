@@ -29,9 +29,9 @@ $wccs_show_qty       = (bool) WCCS_Settings::get( 'show_quantity' );
 // auf Lager UND AJAX-Add unterstützt (einfache Produkte inkl. WooFood-Extras).
 $wccs_needs_options = ! ( $product->is_purchasable() && $product->is_in_stock() && $product->supports( 'ajax_add_to_cart' ) );
 
-// OrderFood-Adapter: Produkte mit Add-ons (auch einfache) öffnen das Produktfenster
-// von OrderFood zur Auswahl, statt ohne Auswahl hinzugefügt zu werden.
-$wccs_window = WCCS_Plugin::opens_orderfood_window( $product );
+// OrderFood-Adapter: Produkte mit Add-on-Auswahl (auch einfache) bekommen ebenfalls
+// den „Wähle Option"-Link, statt ohne Auswahl hinzugefügt zu werden.
+$wccs_addons = WCCS_Plugin::has_addon_choice( $product );
 
 // Eigener Standard-Button-Text (EN „Choose option" / DE „Wähle Option"), bzw. der
 // im Admin gesetzte eigene Text für variable Produkte, falls hinterlegt.
@@ -39,7 +39,7 @@ $wccs_var_label     = trim( (string) WCCS_Settings::get( 'button_label_variable'
 $wccs_choose_default = '' !== $wccs_var_label
 	? $wccs_var_label
 	: _x( 'Choose option', 'variable product add-to-cart button', 'cross-sell-with-discounts-for-woocommerce' );
-if ( $product->is_type( 'variable' ) || $wccs_window ) {
+if ( $product->is_type( 'variable' ) || $wccs_addons ) {
 	$wccs_select_label = $wccs_choose_default;
 } else {
 	// Gruppiert/extern: WooCommerces passender, lokalisierter Text (z. B. „View products").
@@ -118,12 +118,16 @@ if ( $wccs_btn_icon_only ) {
 			// einen data:image/svg-Platzhalter. Ohne `data` macht wp_kses daraus eine
 			// relative URL (404), und bearbeitet das Theme den Seiteninhalt noch einmal
 			// (Warenkorb-Seite), überschreibt es dabei das echte Bild in data-src.
+			// Lazy-Load-Plugins/Themes ausnehmen (skip-lazy: gängige Konvention, ux-skip-lazy:
+			// Flatsome-Adapter): Die Bilder sollen sofort laden, und nach einem Neuaufbau der
+			// Warenkorb-Tabelle aktiviert Flatsome neu eingesetzte Lazy-Bilder nicht → grau.
+			$wccs_img_class = 'attachment-woocommerce_thumbnail size-woocommerce_thumbnail skip-lazy' . ( WCCS_Plugin::is_flatsome() ? ' ux-skip-lazy' : '' );
 			$wccs_img_allowed = wp_kses_allowed_html( 'post' );
 			if ( isset( $wccs_img_allowed['img'] ) ) {
 				$wccs_img_allowed['img']['decoding'] = true;
 			}
 			echo wp_kses(
-				$product->get_image( 'woocommerce_thumbnail', array( 'loading' => 'eager', 'decoding' => 'sync' ) ),
+				$product->get_image( 'woocommerce_thumbnail', array( 'loading' => 'eager', 'decoding' => 'sync', 'class' => $wccs_img_class ) ),
 				$wccs_img_allowed,
 				array_merge( wp_allowed_protocols(), array( 'data' ) )
 			);
@@ -178,14 +182,23 @@ if ( $wccs_btn_icon_only ) {
 	</div>
 
 	<div class="wccs-actions">
-		<?php if ( $wccs_needs_options || $wccs_window ) : ?>
+		<?php if ( $wccs_needs_options || $wccs_addons ) : ?>
 		<?php
-		// Variable/gruppierte/externe Produkte: Link zur Produktseite zur Varianten-/Optionsauswahl (kein Ein-Klick-Hinzufügen möglich).
-		// Mit OrderFood-Add-ons: derselbe Link mit data-orderfood-product — OrderFood öffnet damit sein Produktfenster
-		// (Strg/Cmd-Klick oder ohne JavaScript bleibt es der Link zur Produktseite).
+		// Variable/gruppierte/externe Produkte und Produkte mit Add-on-Auswahl: Link zur Produktseite zur
+		// Varianten-/Optionsauswahl (kein Ein-Klick-Hinzufügen möglich). Add-on-Produkte tragen data-wccs-addons,
+		// damit Add-ons (Pro) sie von Varianten unterscheiden.
+		$wccs_link_attrs = $wccs_addons ? array( 'data-wccs-addons' => '1' ) : array();
+		/**
+		 * Zusätzliche Attribute für den „Wähle Option"-Link einer Vorschlagskarte
+		 * (z. B. data-orderfood-product, damit OrderFood sein Produktfenster öffnet).
+		 *
+		 * @param array      $wccs_link_attrs Name => Wert.
+		 * @param WC_Product $product
+		 */
+		$wccs_link_attrs = (array) apply_filters( 'wccs_select_options_attrs', $wccs_link_attrs, $product );
 		?>
-		<a class="button wccs-add-to-cart <?php echo esc_attr( $wccs_window ? 'wccs-open-window' : 'wccs-select-options' ); ?>"
-		   href="<?php echo esc_url( $product->get_permalink() ); ?>"<?php if ( $wccs_window ) : ?> data-orderfood-product="<?php echo esc_attr( $product->get_id() ); ?>"<?php endif; ?>>
+		<a class="button wccs-add-to-cart wccs-select-options"
+		   href="<?php echo esc_url( $product->get_permalink() ); ?>"<?php foreach ( $wccs_link_attrs as $wccs_attr => $wccs_val ) : ?> <?php echo esc_attr( preg_replace( '/[^a-z0-9_-]/', '', strtolower( (string) $wccs_attr ) ) ); ?>="<?php echo esc_attr( $wccs_val ); ?>"<?php endforeach; ?>>
 			<?php if ( $wccs_btn_icon !== '' ) : ?>
 				<img class="wccs-btn-icon" src="<?php echo esc_url( $wccs_btn_icon ); ?>" alt="" />
 			<?php endif; ?>
